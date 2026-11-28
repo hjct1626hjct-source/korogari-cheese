@@ -118,6 +118,98 @@
     cursor:pointer;
   }
 
+  .stage-open{
+    position:fixed;
+    top:calc(env(safe-area-inset-top,0px) + 16px);
+    right:16px;
+    z-index:20;
+    width:auto;
+    min-height:44px;
+    padding:0 16px;
+    border:none;
+    border-radius:999px;
+    background:rgba(31,53,36,.85);
+    color:#fff;
+    font:700 14px/1 inherit;
+    cursor:pointer;
+    touch-action:none;
+    backdrop-filter:blur(4px);
+    box-shadow:0 2px 10px rgba(0,0,0,.18);
+    max-width:42vw;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .stage-open:active{transform:scale(.96)}
+
+  dialog.stage-dialog{
+    border:none;
+    border-radius:20px;
+    padding:22px 20px;
+    width:min(460px, calc(100vw - 32px));
+    max-height:calc(100vh - 40px);
+    overflow-y:auto;
+    background:var(--howto-bg);
+    color:var(--howto-fg);
+    box-shadow:0 18px 48px rgba(0,0,0,.45);
+  }
+  dialog.stage-dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+  .stage-dialog h2{margin:0 0 14px;font-size:19px;color:var(--result-accent);text-align:center}
+  .stage-grid{display:grid;gap:10px}
+  .stage-card{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:6px;
+    width:100%;
+    padding:14px 16px;
+    border:2px solid rgba(255,255,255,.14);
+    border-radius:14px;
+    background:rgba(255,255,255,.08);
+    color:#fff;
+    text-align:left;
+    font-family:inherit;
+    cursor:pointer;
+    transition:transform .1s, border-color .15s, background .15s;
+  }
+  .stage-card:active{transform:scale(.98)}
+  .stage-card.active{
+    border-color:var(--result-accent);
+    background:rgba(255,210,63,.14);
+  }
+  .stage-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    width:100%;
+    gap:8px;
+  }
+  .stage-name{font-size:16px;font-weight:800}
+  .stage-best{font-size:12px;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stage-sub{font-size:12px;opacity:.8}
+  .stage-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+  .stage-tag{
+    font-size:11px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
+    background:rgba(255,255,255,.15);
+    color:#fff;
+  }
+  .stage-card.active .stage-tag{background:rgba(255,210,63,.25);color:#ffe88a}
+  .stage-close{
+    display:block;
+    width:100%;
+    min-height:42px;
+    margin-top:14px;
+    border:none;
+    border-radius:12px;
+    background:rgba(255,255,255,.16);
+    color:#fff;
+    font:700 14px/1 inherit;
+    cursor:pointer;
+  }
+
   #toast{
     position:fixed;
     left:50%;
@@ -141,22 +233,29 @@
 <div id="game">
   <div id="hud">0 m</div>
   <button id="howto-btn" class="howto-open" type="button">遊び方</button>
+  <button id="stage-btn" class="stage-open" type="button">ステージ</button>
   <div id="joy" class="hidden" aria-hidden="true"><div id="knob"></div></div>
   <dialog id="result" class="result" data-best="high" data-best-key="runawayCheese.best">
     <p class="result-value" id="dist" aria-live="polite"></p>
     <p class="result-best"></p>
     <div class="result-btns">
       <button id="share" type="button">共有</button>
+      <button id="result-stage" type="button">ステージ</button>
       <button id="retry" type="button" data-primary>もう一回</button>
     </div>
+  </dialog>
+  <dialog id="stage-dialog" class="stage-dialog">
+    <h2>ステージ選択</h2>
+    <div id="stage-grid" class="stage-grid"></div>
+    <button id="stage-close" class="stage-close" type="button">とじる</button>
   </dialog>
   <dialog id="howto-dialog" class="howto-dialog">
     <h2>遊び方</h2>
     <p>坂を転がり落ちるチーズを操って、後ろから追いかけてくる人たちから逃げるゲームです。追っ手は近づくと飛びついてきて、チーズをつかまれたら終わりです。逃げた距離が記録になり、100m進むごとに追っ手が1人ずつ増えます。</p>
     <h2>操作</h2>
     <p>画面のどこかに指を置くとジョイスティックが出ます。左右に倒すとチーズが左右に動き、上に倒すと加速、下に倒すとブレーキがかかります。PC では矢印キーか WASD キーで同じように操作できます。</p>
-    <h2>コツ</h2>
-    <p>岩や丸太、干し草に当たるとチーズははね返って遅くなりますが、追っ手もつまずいて転ぶことがあります。茂みはチーズも追っ手も遅くします。チーズが高くはねている間はつかまれません。加速だけでは追っ手を振り切れないので、障害物をうまく使いましょう。</p>
+    <h2>ステージと仕掛け</h2>
+    <p>右上の「ステージ」からコースを選べます。岩や丸太などの障害物はチーズをはね返しますが、追っ手もつまずきます。茂みや潮だまり、深い雪は動きを遅くします。ダッシュボードに乗ると一気に加速し、ジャンプ台では高く飛び上がれます（高くはねている間はつかまれません）。</p>
     <button id="howto-close" class="howto-close" type="button">とじる</button>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -317,6 +416,63 @@
   const slopeS = (x, s) => (bump(x, s + EPS) - bump(x, s - EPS)) / (2 * EPS) - SLOPE;
   const slopeX = (x, s) => (bump(x + EPS, s) - bump(x - EPS, s)) / (2 * EPS);
 
+  // ---------- ステージ ----------
+  const STAGES = [
+    {
+      id:'meadow',
+      name:'草原の坂',
+      sub:'基本のコース・4種の障害物',
+      sky:'#a9cdea',
+      fence:'#7a5a3a',
+      trail:'#fff4d6',
+      drag:0.073,
+      terrain:'grass',
+      bestKey:'runawayCheese.best',
+      tags:['岩', '茂み', '丸太', '干し草'],
+      obstacles:[['rock', 0.3], ['bush', 0.25], ['log', 0.25], ['bale', 0.2]],
+    },
+    {
+      id:'ocean',
+      name:'海辺のビーチ',
+      sub:'砂浜と波打ち際・5種の障害物',
+      sky:'#88d8f7',
+      fence:'#e6dec8',
+      trail:'#ffffff',
+      drag:0.076,
+      terrain:'beach',
+      bestKey:'runawayCheese.best.ocean',
+      tags:['サンゴ岩', 'ヤシ丸太', 'パラソル', '潮だまり', '砂の城'],
+      obstacles:[['coral_rock', 0.22], ['palm_log', 0.2], ['parasol', 0.2], ['tidepool', 0.2], ['sandcastle', 0.18]],
+    },
+    {
+      id:'circuit',
+      name:'ダッシュサーキット',
+      sub:'ダッシュボード＆ジャンプ台・4種',
+      sky:'#9ec4e2',
+      fence:'#d9483b',
+      trail:'#7df9ff',
+      drag:0.068,
+      terrain:'circuit',
+      bestKey:'runawayCheese.best.circuit',
+      tags:['ダッシュボード', 'ジャンプ台', 'カラーコーン', 'タイヤ'],
+      obstacles:[['dash', 0.28], ['ramp', 0.22], ['cone', 0.26], ['tire', 0.24]],
+    },
+    {
+      id:'snow',
+      name:'雪山ゲレンデ',
+      sub:'スピードが出やすい雪山・5種',
+      sky:'#c6e2ff',
+      fence:'#b83b3b',
+      trail:'#d6f4ff',
+      drag:0.065,
+      terrain:'snow',
+      bestKey:'runawayCheese.best.snow',
+      tags:['雪だるま', '氷塊', 'モミの木', 'ダッシュボード', '深い雪'],
+      obstacles:[['snowman', 0.22], ['ice', 0.22], ['pine', 0.2], ['dash', 0.18], ['snow_drift', 0.18]],
+    },
+  ];
+  let currentStage = STAGES[0];
+
   // ---------- 状態 ----------
   let game = 'playing';
   let paused = false;
@@ -404,6 +560,65 @@
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return t;
   }
+  function beachTexture(){
+    const S = 256, rnd = rand(17);
+    const base = new THREE.Color('#eed89b'), dark = new THREE.Color('#d2b56c');
+    const n1 = tileNoise(S, 6, rnd), n2 = tileNoise(S, 24, rnd);
+    const t = canvasTex(S, S, d => {
+      for (let i = 0; i < S * S; i++){
+        const v = clamp(0.55 * n1[i] + 0.35 * n2[i] + (rnd() - 0.5) * 0.14, 0, 1);
+        d[i * 4]     = Math.round(255 * lerp(dark.r, base.r, v));
+        d[i * 4 + 1] = Math.round(255 * lerp(dark.g, base.g, v));
+        d[i * 4 + 2] = Math.round(255 * lerp(dark.b, base.b, v));
+        d[i * 4 + 3] = 255;
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function circuitTexture(){
+    const S = 256, rnd = rand(31);
+    const base = new THREE.Color('#4a4f5c'), dark = new THREE.Color('#383c47');
+    const n = tileNoise(S, 32, rnd);
+    const t = canvasTex(S, S, d => {
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+        const i = y * S + x;
+        const stripe = x < 10 && (y % 64) < 36;
+        const v = clamp(0.45 + 0.4 * n[i] + (rnd() - 0.5) * 0.16, 0, 1);
+        const r = stripe ? 0.92 : lerp(dark.r, base.r, v);
+        const g = stripe ? 0.94 : lerp(dark.g, base.g, v);
+        const b = stripe ? 0.98 : lerp(dark.b, base.b, v);
+        d[i * 4] = Math.round(255 * r); d[i * 4 + 1] = Math.round(255 * g); d[i * 4 + 2] = Math.round(255 * b); d[i * 4 + 3] = 255;
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function snowTexture(){
+    const S = 256, rnd = rand(43);
+    const base = new THREE.Color('#f4f9ff'), dark = new THREE.Color('#cfe3f7');
+    const n1 = tileNoise(S, 6, rnd), n2 = tileNoise(S, 20, rnd);
+    const t = canvasTex(S, S, d => {
+      for (let i = 0; i < S * S; i++){
+        const v = clamp(0.55 * n1[i] + 0.35 * n2[i] + (rnd() - 0.5) * 0.1, 0, 1);
+        d[i * 4]     = Math.round(255 * lerp(dark.r, base.r, v));
+        d[i * 4 + 1] = Math.round(255 * lerp(dark.g, base.g, v));
+        d[i * 4 + 2] = Math.round(255 * lerp(dark.b, base.b, v));
+        d[i * 4 + 3] = 255;
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  const TERRAIN_TEX = {
+    grass: grassTexture(),
+    beach: beachTexture(),
+    circuit: circuitTexture(),
+    snow: snowTexture(),
+  };
   function rindTexture(){
     const S = 256, H = 64, rnd = rand(11), c = new THREE.Color(css('--cheese-rind'));
     const n = tileNoise(S, 32, rnd);
@@ -438,7 +653,7 @@
     const a = j * (NX + 1) + i, b = a + NX + 1, c = a + 1, d = b + 1;
     terrainIdx.push(a, c, b, c, d, b);
   }
-  const terrainMat = new THREE.MeshStandardMaterial({ map:grassTexture(), vertexColors:true, roughness:1, metalness:0 });
+  const terrainMat = new THREE.MeshStandardMaterial({ map:TERRAIN_TEX.grass, vertexColors:true, roughness:1, metalness:0 });
   const chunks = [];
   for (let k = 0; k < CHUNK_COUNT; k++){
     const geo = new THREE.BufferGeometry();
@@ -453,6 +668,13 @@
     scene.add(mesh);
     chunks.push({ mesh, k:null });
   }
+  const oceanMat = new THREE.MeshStandardMaterial({ color:lin('#1da2d8'), roughness:0.25, metalness:0.1, transparent:true, opacity:0.86 });
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(36, CHUNK_COUNT * CHUNK_LEN), oceanMat);
+  oceanMesh.rotation.x = -Math.PI / 2 - Math.atan(SLOPE);
+  oceanMesh.position.set(HALF_W + 17, SLOPE * 40 - 0.15, -40);
+  oceanMesh.visible = false;
+  scene.add(oceanMesh);
+
   function buildChunk(ch, k){
     ch.k = k;
     const s0 = k * CHUNK_LEN;
@@ -460,6 +682,7 @@
     const geo = ch.mesh.geometry;
     const p = geo.attributes.position.array, n = geo.attributes.normal.array;
     const col = geo.attributes.color.array, uv = geo.attributes.uv.array;
+    const isOcean = currentStage.id === 'ocean';
     let q = 0, u = 0;
     for (let j = 0; j <= NS; j++){
       const s = s0 + j * CHUNK_LEN / NS;
@@ -470,7 +693,11 @@
         n[q] = -gx / L; n[q + 1] = 1 / L; n[q + 2] = gs / L;
         const out = Math.abs(x) > HALF_W ? OUTSIDE_SHADE : 1;
         const shade = out * (0.9 + 0.1 * Math.sin(x * 0.7 + s * 0.31) * Math.sin(s * 0.13 - x * 0.4));
-        col[q] = col[q + 1] = col[q + 2] = shade;
+        if (isOcean && x > HALF_W){
+          col[q] = shade * 0.35; col[q + 1] = shade * 0.8; col[q + 2] = shade * 1.1;
+        } else {
+          col[q] = col[q + 1] = col[q + 2] = shade;
+        }
         uv[u] = x / GRASS_TILE; uv[u + 1] = uv0 + (s - s0) / GRASS_TILE;
         q += 3; u += 2;
       }
@@ -739,28 +966,143 @@
   }
   const bushGeos = Array.from({ length:BUSH_VARIANTS }, (_, v) => bushGeometry(201 + v));
 
-  const pools = { rock:[], bush:[], log:[], bale:[] };
+  const coralMat = new THREE.MeshStandardMaterial({ color:lin('#c77a70'), roughness:0.9, flatShading:true });
+  const palmMat = new THREE.MeshStandardMaterial({ color:lin('#9c7a54'), roughness:0.95 });
+  const sandMat = new THREE.MeshStandardMaterial({ color:lin('#e6c97a'), roughness:0.95 });
+  const parasolPoleMat = new THREE.MeshStandardMaterial({ color:lin('#f2f2f2'), roughness:0.5 });
+  const parasolRedMat = new THREE.MeshStandardMaterial({ color:lin('#e84a3c'), roughness:0.7, side:THREE.DoubleSide });
+  const parasolBlueMat = new THREE.MeshStandardMaterial({ color:lin('#2f89d6'), roughness:0.7, side:THREE.DoubleSide });
+  const tideMat = new THREE.MeshStandardMaterial({ color:lin('#2cb5e8'), roughness:0.2, metalness:0.1, transparent:true, opacity:0.78 });
+  const foamMat = new THREE.MeshStandardMaterial({ color:lin('#e8fbff'), roughness:0.6, transparent:true, opacity:0.7 });
+  const dashBaseMat = new THREE.MeshStandardMaterial({ color:lin('#1e2430'), roughness:0.4, metalness:0.3 });
+  const dashGlowMat = new THREE.MeshStandardMaterial({ color:lin('#00f0ff'), emissive:lin('#00c8ff'), emissiveIntensity:1.1, roughness:0.2 });
+  const rampMat = new THREE.MeshStandardMaterial({ color:lin('#ff9f1c'), emissive:lin('#5a2a00'), emissiveIntensity:0.35, roughness:0.5 });
+  const rampStripeMat = new THREE.MeshStandardMaterial({ color:lin('#ffe66d'), emissive:lin('#665500'), emissiveIntensity:0.4, roughness:0.4 });
+  const coneMat = new THREE.MeshStandardMaterial({ color:lin('#ff5a1f'), roughness:0.6 });
+  const coneStripeMat = new THREE.MeshStandardMaterial({ color:lin('#ffffff'), roughness:0.6 });
+  const tireMat = new THREE.MeshStandardMaterial({ color:lin('#24262b'), roughness:0.9 });
+  const snowMat = new THREE.MeshStandardMaterial({ color:lin('#f4f9ff'), roughness:0.9 });
+  const carrotMat = new THREE.MeshStandardMaterial({ color:lin('#ff6a1a'), roughness:0.7 });
+  const hatMat = new THREE.MeshStandardMaterial({ color:lin('#22262e'), roughness:0.8 });
+  const iceMat = new THREE.MeshStandardMaterial({ color:lin('#7fe4ff'), emissive:lin('#10384a'), emissiveIntensity:0.3, roughness:0.18, metalness:0.15, flatShading:true, transparent:true, opacity:0.88 });
+  const pineMat = new THREE.MeshStandardMaterial({ color:lin('#295c38'), roughness:0.9 });
+
+  const rampGeo = (() => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 1); s.closePath();
+    return new THREE.ExtrudeGeometry(s, { depth:1, bevelEnabled:false }).translate(0, 0, -0.5).rotateY(-Math.PI / 2);
+  })();
+
+  const pools = {};
+  const setShadow = g => { g.traverse(c => { if (c.isMesh){ c.castShadow = true; c.receiveShadow = true; } }); return g; };
   function makeMesh(kind){
     let m;
     if (kind === 'rock') m = new THREE.Mesh(rockGeos[0], rockMat);
-    if (kind === 'log') m = new THREE.Mesh(logGeo, [barkMat, ringMat, ringMat]);
-    if (kind === 'bale') m = new THREE.Mesh(baleGeo, [strawSideMat, strawTopMat, strawTopMat]);
-    if (kind === 'bush') m = new THREE.Mesh(bushGeos[0], bushMat);
-    m.castShadow = m.receiveShadow = true;
+    else if (kind === 'coral_rock') m = new THREE.Mesh(rockGeos[0], coralMat);
+    else if (kind === 'log') m = new THREE.Mesh(logGeo, [barkMat, ringMat, ringMat]);
+    else if (kind === 'palm_log') m = new THREE.Mesh(logGeo, [palmMat, ringMat, ringMat]);
+    else if (kind === 'bale') m = new THREE.Mesh(baleGeo, [strawSideMat, strawTopMat, strawTopMat]);
+    else if (kind === 'bush') m = new THREE.Mesh(bushGeos[0], bushMat);
+    else if (kind === 'parasol'){
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 10).translate(0, 0.5, 0), parasolPoleMat);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(1, 0.38, 12, 1, true).translate(0, 0.92, 0), parasolRedMat);
+      const stripe = new THREE.Mesh(new THREE.ConeGeometry(1.01, 0.36, 6, 1, true).translate(0, 0.92, 0), parasolBlueMat);
+      g.add(pole, top, stripe);
+      m = setShadow(g);
+    } else if (kind === 'tidepool'){
+      const g = new THREE.Group();
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.06, 20).translate(0, 0.02, 0), tideMat);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1.04, 24).rotateX(-Math.PI / 2).translate(0, 0.055, 0), foamMat);
+      g.add(disc, ring);
+      m = g;
+      m.receiveShadow = true;
+    } else if (kind === 'sandcastle'){
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.55, 12).translate(0, 0.275, 0), sandMat);
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.95, 10).translate(0, 0.475, 0), sandMat);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.35, 10).translate(0, 1.12, 0), parasolRedMat);
+      g.add(base, tower, spire);
+      for (const [tx, tz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]){
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.72, 8).translate(tx, 0.36, tz), sandMat);
+        g.add(t);
+      }
+      m = setShadow(g);
+    } else if (kind === 'dash'){
+      const g = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1, 0.06, 1).translate(0, 0.03, 0), dashBaseMat);
+      g.add(pad);
+      for (const zOff of [-0.26, 0, 0.26]){
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.09).rotateY(0.45).translate(-0.16, 0.05, zOff), dashGlowMat);
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.09).rotateY(-0.45).translate(0.16, 0.05, zOff), dashGlowMat);
+        g.add(l, r);
+      }
+      m = g;
+    } else if (kind === 'ramp'){
+      const g = new THREE.Group();
+      const wedge = new THREE.Mesh(rampGeo, rampMat);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 1.15).rotateX(-Math.PI / 4).translate(0, 0.53, 0), rampStripeMat);
+      g.add(wedge, st);
+      m = setShadow(g);
+    } else if (kind === 'cone'){
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 1.4).translate(0, 0.05, 0), coneMat);
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 12).translate(0, 0.52, 0), coneMat);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.4, 0.22, 12).translate(0, 0.5, 0), coneStripeMat);
+      g.add(base, body, band);
+      m = setShadow(g);
+    } else if (kind === 'tire'){
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++){
+        const tr = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.32, 10, 18).rotateX(Math.PI / 2).translate(0, 0.22 + i * 0.32, 0), tireMat);
+        g.add(tr);
+      }
+      m = setShadow(g);
+    } else if (kind === 'snowman'){
+      const g = new THREE.Group();
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 12).translate(0, 0.55, 0), snowMat);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12).translate(0, 1.45, 0), snowMat);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.36, 8).rotateX(-Math.PI / 2).translate(0, 1.45, -0.55), carrotMat);
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 12).translate(0, 1.9, 0), hatMat);
+      const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.42, 12).translate(0, 2.13, 0), hatMat);
+      g.add(b1, b2, nose, hatBrim, hatTop);
+      m = setShadow(g);
+    } else if (kind === 'ice'){
+      m = new THREE.Mesh(rockGeos[0], iceMat);
+    } else if (kind === 'pine'){
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 8).translate(0, 0.25, 0), barkMat);
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.9, 10).translate(0, 0.85, 0), pineMat);
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.85, 10).translate(0, 1.35, 0), pineMat);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.5, 10).translate(0, 1.56, 0), snowMat);
+      g.add(trunk, c1, c2, cap);
+      m = setShadow(g);
+    } else if (kind === 'snow_drift'){
+      m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, TAU, 0, Math.PI / 2), snowMat);
+    }
+    if (!m.isGroup){ m.castShadow = m.receiveShadow = true; }
     scene.add(m);
     return m;
   }
   function takeMesh(o){
-    const m = pools[o.kind].pop() || makeMesh(o.kind);
+    const pool = pools[o.kind] || (pools[o.kind] = []);
+    const m = pool.pop() || makeMesh(o.kind);
     m.visible = true;
     m.rotation.set(0, o.yaw || 0, 0);
-    if (o.kind === 'rock'){ m.geometry = rockGeos[o.shape]; m.scale.set(o.r, o.r * 0.8, o.r); }
-    if (o.kind === 'bush'){ m.geometry = bushGeos[o.shape]; m.scale.set(o.r, o.h, o.r); }
-    if (o.kind === 'log') m.scale.set(o.len, o.r, o.r);
-    if (o.kind === 'bale') m.scale.set(o.r, o.h, o.r);
+    if (o.kind === 'rock' || o.kind === 'coral_rock'){ m.geometry = rockGeos[o.shape]; m.scale.set(o.r, o.r * 0.8, o.r); }
+    else if (o.kind === 'ice'){ m.geometry = rockGeos[o.shape]; m.scale.set(o.r, o.r * 1.15, o.r); }
+    else if (o.kind === 'bush'){ m.geometry = bushGeos[o.shape]; m.scale.set(o.r, o.h, o.r); }
+    else if (o.kind === 'log' || o.kind === 'palm_log') m.scale.set(o.len, o.r, o.r);
+    else if (o.kind === 'bale' || o.kind === 'sandcastle' || o.kind === 'parasol' || o.kind === 'cone' || o.kind === 'tire' || o.kind === 'snowman' || o.kind === 'pine' || o.kind === 'snow_drift'){
+      m.scale.set(o.r, o.h, o.r);
+    } else if (o.kind === 'tidepool'){
+      m.scale.set(o.r, 1, o.r);
+    } else if (o.kind === 'dash' || o.kind === 'ramp'){
+      m.scale.set(o.r * 2, o.h || 1, o.len);
+    }
     return m;
   }
-  function releaseMesh(o){ o.mesh.visible = false; pools[o.kind].push(o.mesh); }
+  function releaseMesh(o){ o.mesh.visible = false; (pools[o.kind] || (pools[o.kind] = [])).push(o.mesh); }
 
   function genBand(b){
     const s0 = b * OB_BAND;
@@ -769,15 +1111,26 @@
     const rate = Math.min(OB_RATE_MAX, OB_RATE0 + s0 * OB_RATE_GROW);
     let n = rnd() < rate ? 1 : 0;
     if (n && rnd() < s0 * OB_SECOND) n = 2;
+    const kinds = currentStage.obstacles;
     for (let i = 0; i < n; i++){
-      let u = rnd(), kind = OB_KIND[0][0];
-      for (const [k, w] of OB_KIND){ if (u < w){ kind = k; break; } u -= w; }
-      const o = { kind, s:s0 + rnd() * OB_BAND, id:b * 4 + i, r:0, len:0, h:0, yaw:rnd() * TAU };
-      if (kind === 'rock'){ o.r = 0.3 + rnd() * 0.4; o.shape = Math.floor(rnd() * ROCK_VARIANTS); }
-      if (kind === 'bush'){ o.r = 0.7 + rnd() * 0.5; o.h = 0.9 + rnd() * 0.5; o.shape = Math.floor(rnd() * BUSH_VARIANTS); }
-      if (kind === 'log'){ o.r = 0.2 + rnd() * 0.1; o.len = 2 + rnd() * 2.5; o.yaw = 0; }
-      if (kind === 'bale'){ o.r = 0.65; o.h = 1.2; }
-      const half = (kind === 'log' ? o.len / 2 : o.r) + 0.3;
+      let u = rnd(), kind = kinds[0][0];
+      for (const [k, w] of kinds){ if (u < w){ kind = k; break; } u -= w; }
+      const o = { kind, s:s0 + rnd() * OB_BAND, id:b * 4 + i, r:0, len:0, h:0, yaw:rnd() * TAU, triggered:false };
+      if (kind === 'rock' || kind === 'coral_rock' || kind === 'ice'){ o.r = 0.32 + rnd() * 0.38; o.shape = Math.floor(rnd() * ROCK_VARIANTS); }
+      else if (kind === 'bush'){ o.r = 0.7 + rnd() * 0.5; o.h = 0.9 + rnd() * 0.5; o.shape = Math.floor(rnd() * BUSH_VARIANTS); }
+      else if (kind === 'log' || kind === 'palm_log'){ o.r = 0.2 + rnd() * 0.1; o.len = 2 + rnd() * 2.5; o.yaw = 0; }
+      else if (kind === 'bale'){ o.r = 0.65; o.h = 1.2; }
+      else if (kind === 'parasol'){ o.r = 0.85; o.h = 1.65; }
+      else if (kind === 'sandcastle'){ o.r = 0.75; o.h = 1.1; }
+      else if (kind === 'tidepool'){ o.r = 1.0 + rnd() * 0.45; o.h = 0.1; }
+      else if (kind === 'dash'){ o.r = 0.95; o.len = 2.6; o.h = 1; o.yaw = 0; }
+      else if (kind === 'ramp'){ o.r = 0.95; o.len = 2.2; o.h = 0.65; o.yaw = 0; }
+      else if (kind === 'cone'){ o.r = 0.45; o.h = 0.95; o.yaw = 0; }
+      else if (kind === 'tire'){ o.r = 0.65; o.h = 1.0; }
+      else if (kind === 'snowman'){ o.r = 0.58; o.h = 0.72; o.yaw = 0; }
+      else if (kind === 'pine'){ o.r = 0.78; o.h = 1.2; }
+      else if (kind === 'snow_drift'){ o.r = 1.0 + rnd() * 0.45; o.h = 0.36; }
+      const half = (kind === 'log' || kind === 'palm_log' ? o.len / 2 : o.r) + 0.3;
       o.x = -HALF_W + half + rnd() * 2 * (HALF_W - half);
       o.mesh = takeMesh(o);
       obstacles.push(o);
@@ -798,10 +1151,13 @@
   function drawObstacles(){
     for (const o of obstacles){
       const m = o.mesh;
-      if (o.kind === 'rock') rel(m.position, o.s, o.x, ground(o.x, o.s) + o.r * 0.25);
-      if (o.kind === 'bush') rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.08);
-      if (o.kind === 'bale') rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.06);
-      if (o.kind === 'log'){
+      if (o.kind === 'rock' || o.kind === 'coral_rock' || o.kind === 'ice') rel(m.position, o.s, o.x, ground(o.x, o.s) + o.r * 0.25);
+      else if (o.kind === 'bush' || o.kind === 'bale' || o.kind === 'sandcastle' || o.kind === 'parasol' || o.kind === 'cone' || o.kind === 'tire' || o.kind === 'snowman' || o.kind === 'pine' || o.kind === 'tidepool' || o.kind === 'snow_drift'){
+        rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.05);
+      } else if (o.kind === 'dash' || o.kind === 'ramp'){
+        rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.02);
+        m.rotation.set(-Math.atan(slopeS(o.x, o.s)), 0, Math.atan(slopeX(o.x, o.s)));
+      } else if (o.kind === 'log' || o.kind === 'palm_log'){
         const g1 = ground(o.x - o.len / 2, o.s), g2 = ground(o.x + o.len / 2, o.s);
         rel(m.position, o.s, o.x, (g1 + g2) / 2 + o.r * 0.85);
         m.rotation.set(0, 0, Math.atan2(g2 - g1, o.len));
@@ -809,11 +1165,17 @@
     }
   }
 
+  const isSphereOb = k => k === 'rock' || k === 'coral_rock' || k === 'ice';
+  const isLogOb = k => k === 'log' || k === 'palm_log';
+  const isSlowOb = k => k === 'bush' || k === 'tidepool' || k === 'snow_drift';
+  const isPadOb = k => k === 'dash' || k === 'ramp';
+  const isPillarOb = k => !isSphereOb(k) && !isLogOb(k) && !isSlowOb(k) && !isPadOb(k);
+
   const _n = [0, 0, 0];
   function obstacleHit(o, x, y, s, pr){
-    if (o.kind === 'rock' || o.kind === 'log'){
+    if (isSphereOb(o.kind) || isLogOb(o.kind)){
       let cx = o.x, cy, R;
-      if (o.kind === 'rock'){ cy = ground(o.x, o.s) + o.r * 0.25; R = o.r * 0.9 + pr; }
+      if (isSphereOb(o.kind)){ cy = ground(o.x, o.s) + o.r * 0.25; R = o.r * 0.9 + pr; }
       else {
         const x1 = o.x - o.len / 2, t = clamp((x - x1) / o.len, 0, 1);
         cx = x1 + t * o.len;
@@ -825,10 +1187,11 @@
       _n[0] = dx / d; _n[1] = dy / d; _n[2] = ds / d;
       return R - d;
     }
-    if (o.kind === 'bale'){
+    if (isPillarOb(o.kind)){
       const gy = ground(o.x, o.s), top = gy + o.h;
       const dx = x - o.x, ds = s - o.s, d = Math.hypot(dx, ds) || 1e-6;
-      const side = o.r + pr - d, up = top + pr - y;
+      const rCol = o.kind === 'parasol' ? 0.22 : o.r;
+      const side = rCol + pr - d, up = top + pr - y;
       if (side <= 0 || up <= 0 || y < gy - pr) return 0;
       if (up < side){ _n[0] = 0; _n[1] = 1; _n[2] = 0; return up; }
       _n[0] = dx / d; _n[1] = 0; _n[2] = ds / d;
@@ -836,25 +1199,27 @@
     }
     return 0;
   }
-  const hard = o => o.kind !== 'bush';
-  const halfWidth = o => o.kind === 'log' ? o.len / 2 : o.r;
+  const hard = o => !isSlowOb(o.kind) && !isPadOb(o.kind);
+  const halfWidth = o => isLogOb(o.kind) ? o.len / 2 : o.r;
   function obstaclesNear(x, s, range){
     const out = [];
     for (const o of obstacles) if (hard(o) && Math.abs(o.s - s) < range && Math.abs(o.x - x) < halfWidth(o) + range) out.push(o);
     return out;
   }
   function inBush(x, s){
-    for (const o of obstacles) if (o.kind === 'bush' && Math.hypot(x - o.x, s - o.s) < o.r * 0.9) return true;
+    for (const o of obstacles) if (isSlowOb(o.kind) && Math.hypot(x - o.x, s - o.s) < o.r * 0.9) return true;
     return false;
   }
   function tripTest(o, x, s){
-    if (o.kind === 'rock') return Math.hypot(x - o.x, s - o.s) < o.r * 0.9 + TRIP_MARGIN;
-    if (o.kind === 'bale') return Math.hypot(x - o.x, s - o.s) < o.r + TRIP_MARGIN;
-    if (o.kind === 'log') return Math.abs(s - o.s) < o.r + TRIP_MARGIN && Math.abs(x - o.x) < o.len / 2 + 0.15;
+    if (isSphereOb(o.kind)) return Math.hypot(x - o.x, s - o.s) < o.r * 0.9 + TRIP_MARGIN;
+    if (isPillarOb(o.kind)) return Math.hypot(x - o.x, s - o.s) < (o.kind === 'parasol' ? 0.25 : o.r) + TRIP_MARGIN;
+    if (isLogOb(o.kind)) return Math.abs(s - o.s) < o.r + TRIP_MARGIN && Math.abs(x - o.x) < o.len / 2 + 0.15;
+    if (o.kind === 'ramp') return Math.abs(s - o.s) < o.len / 2 + 0.1 && Math.abs(x - o.x) < o.r;
     return false;
   }
   function avoidX(c, want){
     for (const o of obstacles){
+      if (!hard(o)) continue;
       const ahead = o.s - c.s;
       if (ahead < 0.2 || ahead > AVOID_LOOK) continue;
       const half = halfWidth(o) + 0.55;
@@ -869,15 +1234,32 @@
   }
   function cheeseObstacles(c){
     for (const o of obstacles){
-      if (!hard(o) || Math.abs(o.s - c.s) > 3.5) continue;
+      if (Math.abs(o.s - c.s) > 3.5) continue;
+      if (o.kind === 'dash' || o.kind === 'ramp'){
+        if (!o.triggered && cheeseHeight() < 0.75 && Math.abs(c.x - o.x) < o.r && Math.abs(c.s - o.s) < o.len * 0.5){
+          o.triggered = true;
+          if (o.kind === 'dash'){
+            c.v = Math.max(c.v + 5.5, 16.5);
+            c.vy += 1.4;
+            c.tiltV += (Math.random() - 0.5) * 4;
+          } else {
+            c.vy = Math.max(c.vy, 5.5 + c.v * 0.25);
+            c.v += 2.0;
+            c.grounded = false;
+          }
+        }
+        continue;
+      }
+      if (!hard(o)) continue;
       const d = obstacleHit(o, c.x, c.y, c.s, CHEESE_R * 0.9);
       if (d <= 0) continue;
       c.x += _n[0] * d; c.y += _n[1] * d; c.s += _n[2] * d;
       const vn = c.vx * _n[0] + c.vy * _n[1] + c.v * _n[2];
       if (vn < 0){
-        c.vx -= (1 + OB_BOUNCE) * vn * _n[0];
-        c.vy -= (1 + OB_BOUNCE) * vn * _n[1];
-        c.v -= (1 + OB_BOUNCE) * vn * _n[2];
+        const bounce = o.kind === 'tire' ? 0.78 : OB_BOUNCE;
+        c.vx -= (1 + bounce) * vn * _n[0];
+        c.vy -= (1 + bounce) * vn * _n[1];
+        c.v -= (1 + bounce) * vn * _n[2];
         c.vx *= OB_LOSS; c.v *= OB_LOSS;
         c.tiltV += (Math.random() - 0.5) * Math.abs(vn) * TILT_KICK * 4;
         c.grounded = false;
@@ -1148,7 +1530,7 @@
         c.vx -= c.tilt * TILT_DRIFT * dt;
         c.v -= TURN_COST * Math.abs(c.vx) * dt;
       }
-      c.v = Math.max(-3, c.v + (G_ALONG - DRAG * c.v * Math.abs(c.v)) * dt);
+      c.v = Math.max(-3, c.v + (G_ALONG - currentStage.drag * c.v * Math.abs(c.v)) * dt);
       if (cheeseHeight() < 0.5 && inBush(c.x, c.s)) c.v = Math.max(Math.min(c.v, 0), c.v - BUSH_DRAG * dt);
     }
     c.s += c.v * dt;
@@ -1472,6 +1854,57 @@
     resultEl.querySelector('.result-best').textContent = isNew ? `ベスト: ${label}（新記録！）` : `ベスト: ${label}`;
   };
 
+  const stageEl = $('stage-dialog');
+  const stageGrid = $('stage-grid');
+  const stageBtn = $('stage-btn');
+
+  function getStageBest(st){
+    try {
+      const v = Number(localStorage.getItem(st.bestKey));
+      return Number.isFinite(v) && localStorage.getItem(st.bestKey) !== null ? v : null;
+    } catch (_) { return null; }
+  }
+
+  function renderStages(){
+    stageGrid.innerHTML = '';
+    for (const st of STAGES){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stage-card' + (st.id === currentStage.id ? ' active' : '');
+      const best = getStageBest(st);
+      const bestTxt = best !== null ? `ベスト ${best} m` : '未プレイ';
+      const tagsHtml = st.tags.map(t => `<span class="stage-tag">${t}</span>`).join('');
+      btn.innerHTML = `<div class="stage-head"><span class="stage-name">${st.name}</span><span class="stage-best">${bestTxt}</span></div><div class="stage-sub">${st.sub}</div><div class="stage-tags">${tagsHtml}</div>`;
+      btn.addEventListener('click', () => {
+        applyStage(st);
+        stageEl.close();
+      });
+      stageGrid.appendChild(btn);
+    }
+  }
+
+  function applyStage(st){
+    currentStage = st;
+    scene.background.set(st.sky);
+    scene.fog.color.set(st.sky);
+    terrainMat.map = TERRAIN_TEX[st.terrain];
+    terrainMat.needsUpdate = true;
+    fenceMat.color.copy(lin(st.fence));
+    trailMesh.material.uniforms.color.value.set(st.trail);
+    oceanMesh.visible = st.id === 'ocean';
+    resultEl.dataset.bestKey = st.bestKey;
+    stageBtn.textContent = st.name;
+    reset();
+  }
+
+  function openStageSelect(){
+    paused = true;
+    endJoy();
+    renderStages();
+    if (resultEl.open) resultEl.close();
+    stageEl.showModal();
+  }
+
   function reset(){
     Object.assign(cheese, { s:0, x:0, y:ground(0, 0) + CHEESE_R, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0 });
     S0 = 0; maxDist = 0; camX = 0; zoom = 0; trail.length = 0; trailK = 0; overT = 0; acc = 0; shownDist = -1;
@@ -1496,6 +1929,16 @@
     resultEl.showModal();
   }
   $('retry').addEventListener('click', reset);
+  $('result-stage').addEventListener('click', openStageSelect);
+  stageBtn.addEventListener('click', openStageSelect);
+  $('stage-close').addEventListener('click', () => stageEl.close());
+  stageEl.addEventListener('close', () => {
+    paused = false;
+    last = performance.now();
+  });
+  stageEl.addEventListener('click', e => {
+    if (e.target === stageEl) stageEl.close();
+  });
 
   howtoBtn.addEventListener('click', () => {
     paused = true;
@@ -1512,7 +1955,7 @@
   });
 
   // ---------- 共有 ----------
-  const shareText = () => `チーズが${Math.floor(maxDist)}m逃げた\n${location.href.split(/[?#]/)[0]}\n#転がりチーズ`;
+  const shareText = () => `【${currentStage.name}】チーズが${Math.floor(maxDist)}m逃げた\n${location.href.split(/[?#]/)[0]}\n#転がりチーズ`;
   function resultCanvas(){
     renderer.render(scene, camera);
     const c = document.createElement('canvas');
@@ -1654,7 +2097,8 @@
   resize();
   addEventListener('resize', resize);
 
-  reset();
+  applyStage(STAGES[0]);
+  openStageSelect();
   requestAnimationFrame(loop);
 })();
 </script>
