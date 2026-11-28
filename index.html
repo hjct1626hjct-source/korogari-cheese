@@ -440,7 +440,7 @@
       sky:'#88d8f7',
       fence:'#e6dec8',
       trail:'#ffffff',
-      drag:0.074,
+      drag:0.0725,
       runMax:10.4,
       gain:1.3,
       terrain:'beach',
@@ -456,8 +456,8 @@
       fence:'#d9483b',
       trail:'#7df9ff',
       drag:0.072,
-      runMax:12.0,
-      gain:1.6,
+      runMax:12.8,
+      gain:1.85,
       terrain:'circuit',
       bestKey:'runawayCheese.best.circuit',
       tags:['ダッシュボード', 'ジャンプ台', 'カラーコーン', 'タイヤ'],
@@ -471,8 +471,8 @@
       fence:'#b83b3b',
       trail:'#d6f4ff',
       drag:0.070,
-      runMax:10.7,
-      gain:1.35,
+      runMax:11.6,
+      gain:1.55,
       terrain:'snow',
       bestKey:'runawayCheese.best.snow',
       tags:['雪だるま', '氷塊', 'モミの木', 'ダッシュボード', '深い雪'],
@@ -2105,8 +2105,14 @@
   resize();
   addEventListener('resize', resize);
 
-  applyStage(STAGES[0]);
-  openStageSelect();
+  const urlStageId = new URLSearchParams(location.search).get('stage');
+  const initialStage = STAGES.find(s => s.id === urlStageId);
+  if (initialStage){
+    applyStage(initialStage);
+  } else {
+    applyStage(STAGES[0]);
+    openStageSelect();
+  }
   requestAnimationFrame(loop);
 })();
 </script>
