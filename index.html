@@ -210,6 +210,127 @@
     cursor:pointer;
   }
 
+  .stage-multi-btn{
+    display:block;
+    width:100%;
+    min-height:46px;
+    margin-bottom:12px;
+    border:2px solid var(--result-accent);
+    border-radius:14px;
+    background:rgba(255,210,63,.18);
+    color:#ffe88a;
+    font:800 15px/1 inherit;
+    cursor:pointer;
+  }
+  .stage-multi-btn:active{transform:scale(.98)}
+
+  .multi-open{
+    position:fixed;
+    top:calc(env(safe-area-inset-top,0px) + 66px);
+    left:16px;
+    z-index:20;
+    min-height:38px;
+    padding:0 14px;
+    border:none;
+    border-radius:999px;
+    background:rgba(31,53,36,.85);
+    color:#ffd23f;
+    font:700 13px/1 inherit;
+    cursor:pointer;
+    touch-action:none;
+    backdrop-filter:blur(4px);
+    box-shadow:0 2px 10px rgba(0,0,0,.18);
+  }
+  .multi-open:active{transform:scale(.96)}
+
+  #role-badge{
+    position:fixed;
+    top:calc(env(safe-area-inset-top,0px) + 62px);
+    left:50%;
+    transform:translateX(-50%);
+    z-index:19;
+    padding:5px 14px;
+    border-radius:999px;
+    background:rgba(0,0,0,.65);
+    color:#ffd23f;
+    font-size:13px;
+    font-weight:800;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+
+  #dive-btn{
+    position:fixed;
+    right:20px;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+    z-index:25;
+    width:88px;
+    height:88px;
+    border-radius:50%;
+    border:3px solid rgba(255,255,255,.85);
+    background:rgba(255,106,26,.9);
+    color:#fff;
+    font:900 15px/1.2 inherit;
+    cursor:pointer;
+    touch-action:none;
+    box-shadow:0 6px 20px rgba(0,0,0,.3);
+  }
+  #dive-btn:active{transform:scale(.92)}
+
+  .multi-box{
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .multi-box h3{margin:0 0 8px;font-size:14px;color:var(--result-accent)}
+  .multi-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .multi-input{
+    flex:1;
+    min-width:0;
+    height:42px;
+    padding:0 12px;
+    border:1px solid rgba(255,255,255,.25);
+    border-radius:10px;
+    background:rgba(0,0,0,.3);
+    color:#fff;
+    font:700 16px/1 inherit;
+    text-align:center;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+  .multi-btn{
+    min-height:42px;
+    padding:0 14px;
+    border:none;
+    border-radius:10px;
+    background:var(--result-accent);
+    color:var(--result-accent-fg);
+    font:800 14px/1 inherit;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .multi-btn.sec{background:rgba(255,255,255,.18);color:#fff}
+  .multi-role-btns{display:flex;gap:8px;margin-top:6px}
+  .multi-role-btns button{
+    flex:1;
+    min-height:38px;
+    border:2px solid rgba(255,255,255,.2);
+    border-radius:10px;
+    background:rgba(255,255,255,.08);
+    color:#fff;
+    font:700 13px/1 inherit;
+    cursor:pointer;
+  }
+  .multi-role-btns button.active{
+    border-color:var(--result-accent);
+    background:rgba(255,210,63,.2);
+    color:#ffe88a;
+  }
+  .multi-status{font-size:13px;margin:8px 0 0;opacity:.9;min-height:1.3em;text-align:center}
+  .multi-code{font-size:26px;font-weight:900;letter-spacing:.15em;text-align:center;color:#ffd23f;margin:6px 0}
+
   #toast{
     position:fixed;
     left:50%;
@@ -232,8 +353,11 @@
 <body>
 <div id="game">
   <div id="hud">0 m</div>
+  <div id="role-badge" class="hidden"></div>
   <button id="howto-btn" class="howto-open" type="button">遊び方</button>
+  <button id="multi-btn" class="multi-open" type="button">友達と対戦</button>
   <button id="stage-btn" class="stage-open" type="button">ステージ</button>
+  <button id="dive-btn" class="hidden" type="button">飛びつく!</button>
   <div id="joy" class="hidden" aria-hidden="true"><div id="knob"></div></div>
   <dialog id="result" class="result" data-best="high" data-best-key="runawayCheese.best">
     <p class="result-value" id="dist" aria-live="polite"></p>
@@ -246,21 +370,53 @@
   </dialog>
   <dialog id="stage-dialog" class="stage-dialog">
     <h2>ステージ選択</h2>
+    <button id="stage-multi-btn" class="stage-multi-btn" type="button">👥 友達と2人対戦（チーズ vs 人間）</button>
     <div id="stage-grid" class="stage-grid"></div>
     <button id="stage-close" class="stage-close" type="button">とじる</button>
+  </dialog>
+  <dialog id="multi-dialog" class="stage-dialog">
+    <h2>友達と2人対戦 (PeerJS)</h2>
+    <div class="multi-box">
+      <h3>部屋を作る（ホスト）</h3>
+      <div style="font-size:12px;opacity:.85">自分の担当を選ぶ：</div>
+      <div class="multi-role-btns">
+        <button id="role-cheese" type="button" class="active">🧀 チーズ</button>
+        <button id="role-human" type="button">🏃 人間（追っ手）</button>
+      </div>
+      <div class="multi-row">
+        <button id="host-create" class="multi-btn" style="flex:1" type="button">部屋を作成</button>
+      </div>
+      <div id="host-info" class="hidden">
+        <div class="multi-code" id="host-code">------</div>
+        <div class="multi-row">
+          <button id="copy-invite" class="multi-btn sec" style="flex:1" type="button">招待リンクをコピー</button>
+        </div>
+      </div>
+    </div>
+    <div class="multi-box">
+      <h3>部屋に入る（ゲスト）</h3>
+      <div class="multi-row">
+        <input id="join-code" class="multi-input" maxlength="8" placeholder="コード入力" autocomplete="off">
+        <button id="join-btn" class="multi-btn" type="button">参加</button>
+      </div>
+    </div>
+    <p id="multi-status" class="multi-status"></p>
+    <button id="multi-leave" class="stage-close hidden" style="background:rgba(220,60,60,.55)" type="button">対戦を終了して1人プレイへ</button>
+    <button id="multi-close" class="stage-close" type="button">とじる</button>
   </dialog>
   <dialog id="howto-dialog" class="howto-dialog">
     <h2>遊び方</h2>
     <p>坂を転がり落ちるチーズを操って、後ろから追いかけてくる人たちから逃げるゲームです。追っ手は近づくと飛びついてきて、チーズをつかまれたら終わりです。逃げた距離が記録になり、100m進むごとに追っ手が1人ずつ増えます。</p>
     <h2>操作</h2>
     <p>画面のどこかに指を置くとジョイスティックが出ます。左右に倒すとチーズが左右に動き、上に倒すと加速、下に倒すとブレーキがかかります。PC では矢印キーか WASD キーで同じように操作できます。</p>
-    <h2>ステージと仕掛け</h2>
-    <p>右上の「ステージ」からコースを選べます。岩や丸太などの障害物はチーズをはね返しますが、追っ手もつまずきます。茂みや潮だまり、深い雪は動きを遅くします。ダッシュボードに乗ると一気に加速し、ジャンプ台では高く飛び上がれます（高くはねている間はつかまれません）。</p>
+    <h2>ステージと仕掛け / 2人対戦</h2>
+    <p>右上の「ステージ」からコースを選べます。「友達と対戦」からは PeerJS を使って1人がチーズ、もう1人が人間（頭上に目印が出ます。スペースキーか「飛びつく!」ボタンでダイブ！）を操作して対戦できます。</p>
     <button id="howto-close" class="howto-close" type="button">とじる</button>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (() => {
   'use strict';
@@ -491,7 +647,28 @@
   let shownDist = -1;
   let maxDist = 0;
   const cheese = { s:0, x:0, y:0, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0 };
-  const keys = { left:false, right:false, up:false, down:false };
+  const keys = { left:false, right:false, up:false, down:false, dive:false };
+  const mp = {
+    active:false,
+    isHost:false,
+    role:'cheese',      // local player's role: 'cheese' | 'human'
+    hostRole:'cheese',  // host's chosen role
+    peer:null,
+    conn:null,
+    roomCode:'',
+    remoteIn:{ x:0, y:0, dive:false },
+    lastSend:0,
+    lastInSend:0,
+    snap:null,
+  };
+  const cheeseInput = () => {
+    if (!mp.active) return input();
+    return mp.role === 'cheese' ? input() : mp.remoteIn;
+  };
+  const humanInput = () => {
+    if (!mp.active) return { x:0, y:0, dive:false };
+    return mp.role === 'human' ? { ...input(), dive:keys.dive } : mp.remoteIn;
+  };
 
   // ---------- three.js ----------
   const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -1530,7 +1707,7 @@
     }
     if (game === 'playing'){
       const k = c.grounded ? 1 : AIR_CONTROL;
-      const { x:ix, y:iy } = input();
+      const { x:ix, y:iy } = cheeseInput();
       c.vx += clamp(ix * VX_MAX - c.vx, -LAT_ACC * k * dt, LAT_ACC * k * dt);
       if (iy > 0) c.v += iy * PUSH_ACC * k * dt;
       else if (iy < 0) c.v = Math.max(Math.min(c.v, 0), c.v + iy * BRAKE_ACC * k * dt);
@@ -1612,15 +1789,23 @@
         break;
       case 'run':
       case 'windup': {
+        const isHumanP = mp.active && c.idx === 0;
+        const hi = isHumanP ? humanInput() : null;
         let target = Math.min(currentStage.runMax + S0 * RUN_MAX_GROW, Math.max(cheese.v, 3) + currentStage.gain + S0 * GAIN_GROW) + c.vary;
+        if (isHumanP){
+          target = Math.min(currentStage.runMax + S0 * RUN_MAX_GROW + 0.8, Math.max(cheese.v, 3) + currentStage.gain + S0 * GAIN_GROW + 0.4);
+          if (hi.y > 0) target += hi.y * 1.3;
+          else if (hi.y < 0) target += hi.y * 3.0;
+        }
         if (behind > CATCHUP_DIST) target += CATCHUP;
-        if (behind < 0.4) target = Math.min(target, cheese.v);
+        if (!isHumanP && behind < 0.4) target = Math.min(target, cheese.v);
         if (inBush(c.x, c.s)) target *= BUSH_RUN;
         target = Math.max(0, target);
         c.v += clamp(target - c.v, -RUN_ACC * dt, RUN_ACC * dt);
-        const want = avoidX(c, cheese.x + c.off * clamp((behind - 2) / 8, 0, 1));
-        const tvx = clamp((want - c.x) * 3, -CH_VX, CH_VX);
-        c.vx += clamp(tvx - c.vx, -15 * dt, 15 * dt);
+        const want = isHumanP ? c.x + hi.x * 2.5 : avoidX(c, cheese.x + c.off * clamp((behind - 2) / 8, 0, 1));
+        const maxVx = isHumanP ? CH_VX * 1.35 : CH_VX;
+        const tvx = isHumanP ? clamp(hi.x * maxVx, -maxVx, maxVx) : clamp((want - c.x) * 3, -CH_VX, CH_VX);
+        c.vx += clamp(tvx - c.vx, -18 * dt, 18 * dt);
         c.s += c.v * dt;
         c.x = clamp(c.x + c.vx * dt, -HALF_W + 0.5, HALF_W - 0.5);
         c.yaw = Math.atan2(c.vx, Math.max(c.v, 1)) * 0.8;
@@ -1630,8 +1815,9 @@
         if (c.tripCool <= 0 && obstacles.some(o => tripTest(o, c.x, c.s))){ trip(c); break; }
         if (c.state === 'run'){
           setPose(c, 'run', 0);
-          if (game === 'playing' && c.cool <= 0 && behind > -DIVE_BACK && behind < DIVE_RANGE &&
-              Math.abs(cheese.x - c.x) < DIVE_DX && cheeseHeight() < CATCH_HEIGHT){
+          const autoDive = !isHumanP && behind > -DIVE_BACK && behind < DIVE_RANGE && Math.abs(cheese.x - c.x) < DIVE_DX && cheeseHeight() < CATCH_HEIGHT;
+          const manualDive = isHumanP && hi.dive;
+          if (game === 'playing' && c.cool <= 0 && (autoDive || manualDive)){
             c.state = 'windup'; c.t = 0;
           }
         } else {
@@ -1786,10 +1972,27 @@
     sphMesh.count = activeN * SPH.length;
     cylMesh.instanceMatrix.needsUpdate = sphMesh.instanceMatrix.needsUpdate = true;
 
-    camX += (cheese.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 4);
-    const camY = cheese.y + SLOPE * S0 - bump(cheese.x, cheese.s);
-    _camP.set(camX, SLOPE * CAM_BACK + CAM_UP + camY * 0.3, CAM_BACK);
-    _camL.set(camX, -SLOPE * CAM_LOOK + camY * 0.3, -CAM_LOOK);
+    p2Marker.visible = mp.active && activeN > 0;
+    if (p2Marker.visible){
+      const hp = chasers[0].p;
+      rel(p2Marker.position, hp[HEAD * 3 + 2], hp[HEAD * 3], hp[HEAD * 3 + 1] + 0.45);
+      p2Marker.rotation.y += dt * 3;
+    }
+
+    const humanCam = mp.active && mp.role === 'human' && game === 'playing' && activeN > 0;
+    if (humanCam){
+      const hc = chasers[0];
+      camX += (hc.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 5);
+      const ds = hc.s - S0;
+      const gy = ground(hc.x, hc.s) + SLOPE * S0;
+      _camP.set(camX, gy + 3.8, -ds + 6.5);
+      _camL.set(lerp(camX, cheese.x, 0.4), ground(cheese.x, cheese.s) + SLOPE * S0 + 0.3, -(cheese.s - S0) - 2.0);
+    } else {
+      camX += (cheese.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 4);
+      const camY = cheese.y + SLOPE * S0 - bump(cheese.x, cheese.s);
+      _camP.set(camX, SLOPE * CAM_BACK + CAM_UP + camY * 0.3, CAM_BACK);
+      _camL.set(camX, -SLOPE * CAM_LOOK + camY * 0.3, -CAM_LOOK);
+    }
     zoom += ((game === 'playing' ? 0 : 1) - zoom) * Math.min(1, dt * ZOOM_SPEED);
     if (zoom > 0.001){
       rel(_zL, cheese.s, cheese.x, cheese.y);
@@ -1811,18 +2014,89 @@
     renderer.render(scene, camera);
   }
 
+  const p2Marker = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.18, 0),
+    new THREE.MeshStandardMaterial({ color:lin('#00f0ff'), emissive:lin('#00b8ff'), emissiveIntensity:1.0, roughness:0.2 })
+  );
+  p2Marker.visible = false;
+  scene.add(p2Marker);
+
+  function mpSendState(now){
+    if (!mp.active || !mp.isHost || !mp.conn || !mp.conn.open) return;
+    if (now - mp.lastSend < 45) return;
+    mp.lastSend = now;
+    const ch = [];
+    for (let i = 0; i < activeN; i++){
+      const c = chasers[i];
+      const item = [c.state, +c.s.toFixed(3), +c.x.toFixed(3), +c.v.toFixed(2), +c.yaw.toFixed(2), +c.phase.toFixed(3), +c.freq.toFixed(2), +c.t.toFixed(2)];
+      if (c.state === 'rag' || c.state === 'getup'){
+        const arr = [];
+        for (let j = 0; j < NP * 3; j++) arr.push(Math.round(c.p[j] * 100) / 100);
+        item.push(arr);
+      }
+      ch.push(item);
+    }
+    mp.conn.send({
+      t:'st', g:game, d:+maxDist.toFixed(2),
+      c:[+cheese.s.toFixed(3), +cheese.x.toFixed(3), +cheese.y.toFixed(3), +cheese.v.toFixed(2), +cheese.vx.toFixed(2), +cheese.rot.toFixed(3), +cheese.tilt.toFixed(3), cheese.held ? cheese.held.idx : -1, cheese.hand],
+      ch
+    });
+  }
+
+  function mpApplyState(msg){
+    if (!mp.active || mp.isHost) return;
+    if (msg.g !== game){
+      if (msg.g === 'caught' && game === 'playing'){ game = 'caught'; endJoy(); overT = 0; }
+      else if (msg.g === 'over' && game !== 'over'){ showOver(); }
+    }
+    maxDist = msg.d;
+    const [cs, cx, cy, cv_, cvx, crot, ctilt, heldIdx, hand] = msg.c;
+    cheese.s = cs; cheese.x = cx; cheese.y = cy; cheese.v = cv_; cheese.vx = cvx; cheese.rot = crot; cheese.tilt = ctilt;
+    cheese.held = heldIdx >= 0 ? chasers[heldIdx] : null;
+    cheese.hand = hand;
+    S0 = cheese.s;
+    activeN = msg.ch.length;
+    for (let i = 0; i < activeN; i++){
+      const c = chasers[i];
+      const [st, s, x, v, yaw, ph, fr, t, pArr] = msg.ch[i];
+      c.state = st; c.s = s; c.x = x; c.v = v; c.yaw = yaw; c.phase = ph; c.freq = fr; c.t = t; c.active = true;
+      if (pArr){
+        for (let j = 0; j < NP * 3; j++) c.p[j] = pArr[j];
+      } else {
+        const mode = st === 'wait' ? 'ready' : st === 'windup' ? 'crouch' : st === 'idle' ? 'run' : 'run';
+        writePose(c, c.p, mode, st === 'windup' ? Math.min(1, t / WINDUP) : 0);
+      }
+    }
+    updateObstacles();
+  }
+
+  function mpSendInput(now){
+    if (!mp.active || mp.isHost || !mp.conn || !mp.conn.open) return;
+    if (now - mp.lastInSend < 33) return;
+    mp.lastInSend = now;
+    const inp = input();
+    mp.conn.send({ t:'in', x:+inp.x.toFixed(2), y:+inp.y.toFixed(2), d:!!keys.dive });
+  }
+
   // ---------- ループ ----------
   let last = performance.now(), acc = 0;
   function loop(now){
     const dt = paused ? 0 : Math.min((now - last) / 1000, 1 / 30);
     last = now;
-    if (!paused){
+    if (mp.active && !mp.isHost){
+      mpSendInput(now);
+      if (game === 'caught'){
+        overT += dt;
+        if (overT >= OVER_DELAY) showOver();
+      }
+    } else if (!paused){
       acc += dt * (game === 'playing' ? 1 : SLOW_SCALE);
       while (acc >= STEP){ step(STEP); acc -= STEP; }
       if (game === 'caught'){
         overT += dt;
         if (overT >= OVER_DELAY) showOver();
       }
+      mpSendState(now);
     }
     draw(dt);
     requestAnimationFrame(loop);
@@ -1891,7 +2165,7 @@
     }
   }
 
-  function applyStage(st){
+  function applyStage(st, seedOverride){
     currentStage = st;
     scene.background.set(st.sky);
     scene.fog.color.set(st.sky);
@@ -1902,10 +2176,11 @@
     oceanMesh.visible = st.id === 'ocean';
     resultEl.dataset.bestKey = st.bestKey;
     stageBtn.textContent = st.name;
-    reset();
+    reset(seedOverride);
   }
 
   function openStageSelect(){
+    if (mp.active && !mp.isHost){ showToast('ステージはホストが変更できます'); return; }
     paused = true;
     endJoy();
     renderStages();
@@ -1913,7 +2188,7 @@
     stageEl.showModal();
   }
 
-  function reset(){
+  function reset(seedOverride){
     Object.assign(cheese, { s:0, x:0, y:ground(0, 0) + CHEESE_R, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0 });
     S0 = 0; maxDist = 0; camX = 0; zoom = 0; trail.length = 0; trailK = 0; overT = 0; acc = 0; shownDist = -1;
     endJoy();
@@ -1924,19 +2199,35 @@
     });
     for (const ch of chunks) ch.k = null;
     clearObstacles();
+    if (typeof seedOverride === 'number') obSeed = seedOverride;
     game = 'playing';
     paused = false;
     if (resultEl.open) resultEl.close();
+    if (mp.active && mp.isHost && mp.conn && mp.conn.open){
+      mp.conn.send({ t:'start', stage:currentStage.id, seed:obSeed, hostRole:mp.hostRole });
+    }
   }
 
   function showOver(){
     game = 'over';
     const d = Math.floor(maxDist);
     $('dist').textContent = `${d} m`;
-    resultEl.record(d, v => v + ' m');
+    if (mp.active){
+      resultEl.querySelector('.result-best').textContent = mp.role === 'human' ? 'チーズを捕まえた！' : '追っ手に捕まった！';
+    } else {
+      resultEl.record(d, v => v + ' m');
+    }
     resultEl.showModal();
   }
-  $('retry').addEventListener('click', reset);
+
+  function triggerRetry(){
+    if (mp.active && !mp.isHost){
+      if (mp.conn && mp.conn.open) mp.conn.send({ t:'retry' });
+      return;
+    }
+    reset();
+  }
+  $('retry').addEventListener('click', triggerRetry);
   $('result-stage').addEventListener('click', openStageSelect);
   stageBtn.addEventListener('click', openStageSelect);
   $('stage-close').addEventListener('click', () => stageEl.close());
@@ -1947,6 +2238,158 @@
   stageEl.addEventListener('click', e => {
     if (e.target === stageEl) stageEl.close();
   });
+
+  // ---------- 2人対戦 (PeerJS) ----------
+  const multiEl = $('multi-dialog');
+  const multiStatus = $('multi-status');
+  const roleBadge = $('role-badge');
+  const diveBtn = $('dive-btn');
+  const PEER_PREFIX = 'korogari-cheese-';
+
+  function updateRoleUI(){
+    if (mp.active){
+      roleBadge.textContent = mp.role === 'cheese' ? 'あなた: 🧀 チーズ' : 'あなた: 🏃 人間（水色ダイヤ）';
+      roleBadge.classList.remove('hidden');
+      diveBtn.classList.toggle('hidden', mp.role !== 'human');
+      $('multi-leave').classList.remove('hidden');
+      $('multi-btn').textContent = '対戦中';
+    } else {
+      roleBadge.classList.add('hidden');
+      diveBtn.classList.add('hidden');
+      $('multi-leave').classList.add('hidden');
+      $('multi-btn').textContent = '友達と対戦';
+    }
+  }
+
+  function leaveMulti(){
+    mp.active = false;
+    mp.isHost = false;
+    if (mp.conn){ try { mp.conn.close(); } catch(_){} mp.conn = null; }
+    if (mp.peer){ try { mp.peer.destroy(); } catch(_){} mp.peer = null; }
+    $('host-info').classList.add('hidden');
+    multiStatus.textContent = '';
+    updateRoleUI();
+    reset();
+  }
+
+  function setupConn(conn){
+    mp.conn = conn;
+    conn.on('data', msg => {
+      if (!msg || !msg.t) return;
+      if (msg.t === 'in' && mp.isHost){
+        mp.remoteIn.x = msg.x || 0;
+        mp.remoteIn.y = msg.y || 0;
+        mp.remoteIn.dive = !!msg.d;
+      } else if (msg.t === 'start' && !mp.isHost){
+        mp.active = true;
+        mp.hostRole = msg.hostRole;
+        mp.role = msg.hostRole === 'cheese' ? 'human' : 'cheese';
+        updateRoleUI();
+        const st = STAGES.find(s => s.id === msg.stage) || STAGES[0];
+        if (multiEl.open) multiEl.close();
+        if (stageEl.open) stageEl.close();
+        applyStage(st, msg.seed);
+        showToast(mp.role === 'cheese' ? '対戦開始！あなたはチーズ' : '対戦開始！あなたは人間（追っ手）');
+      } else if (msg.t === 'st' && !mp.isHost){
+        mpApplyState(msg);
+      } else if (msg.t === 'retry' && mp.isHost){
+        reset();
+      }
+    });
+    conn.on('close', () => {
+      showToast('相手との接続が切れました');
+      leaveMulti();
+    });
+  }
+
+  function openMulti(){
+    paused = true;
+    endJoy();
+    if (stageEl.open) stageEl.close();
+    if (resultEl.open) resultEl.close();
+    multiEl.showModal();
+  }
+  $('multi-btn').addEventListener('click', openMulti);
+  $('stage-multi-btn').addEventListener('click', openMulti);
+  $('multi-close').addEventListener('click', () => multiEl.close());
+  $('multi-leave').addEventListener('click', () => { leaveMulti(); multiEl.close(); });
+  multiEl.addEventListener('close', () => { paused = false; last = performance.now(); });
+  multiEl.addEventListener('click', e => { if (e.target === multiEl) multiEl.close(); });
+
+  $('role-cheese').addEventListener('click', () => {
+    mp.hostRole = 'cheese';
+    $('role-cheese').classList.add('active');
+    $('role-human').classList.remove('active');
+  });
+  $('role-human').addEventListener('click', () => {
+    mp.hostRole = 'human';
+    $('role-human').classList.add('active');
+    $('role-cheese').classList.remove('active');
+  });
+
+  $('host-create').addEventListener('click', () => {
+    if (typeof Peer === 'undefined'){ multiStatus.textContent = 'PeerJS の読み込みに失敗しました'; return; }
+    leaveMulti();
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    mp.roomCode = code;
+    mp.isHost = true;
+    mp.role = mp.hostRole;
+    multiStatus.textContent = '部屋を作成中...';
+    const peer = new Peer(PEER_PREFIX + code);
+    mp.peer = peer;
+    peer.on('open', () => {
+      $('host-code').textContent = code;
+      $('host-info').classList.remove('hidden');
+      multiStatus.textContent = '友達の参加を待っています...';
+    });
+    peer.on('connection', conn => {
+      setupConn(conn);
+      conn.on('open', () => {
+        mp.active = true;
+        updateRoleUI();
+        multiStatus.textContent = '接続完了！スタートします';
+        if (multiEl.open) multiEl.close();
+        reset();
+        showToast(mp.role === 'cheese' ? '対戦開始！あなたはチーズ' : '対戦開始！あなたは人間（追っ手）');
+      });
+    });
+    peer.on('error', err => {
+      multiStatus.textContent = `エラー: ${err.type || err.message || err}`;
+    });
+  });
+
+  $('copy-invite').addEventListener('click', async () => {
+    const url = `${location.href.split(/[?#]/)[0]}?room=${mp.roomCode}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('招待リンクをコピーしました');
+    } catch (_) {
+      showToast(`コード: ${mp.roomCode}`);
+    }
+  });
+
+  function joinRoom(rawCode){
+    if (typeof Peer === 'undefined'){ multiStatus.textContent = 'PeerJS の読み込みに失敗しました'; return; }
+    const code = rawCode.trim().toUpperCase();
+    if (!code){ multiStatus.textContent = 'コードを入力してください'; return; }
+    leaveMulti();
+    mp.isHost = false;
+    mp.roomCode = code;
+    multiStatus.textContent = `部屋 ${code} に接続中...`;
+    const peer = new Peer();
+    mp.peer = peer;
+    peer.on('open', () => {
+      const conn = peer.connect(PEER_PREFIX + code, { reliable:false });
+      setupConn(conn);
+      conn.on('open', () => {
+        multiStatus.textContent = '接続成功！ホストの開始を待っています...';
+      });
+    });
+    peer.on('error', err => {
+      multiStatus.textContent = `接続エラー: ${err.type || err.message || err}`;
+    });
+  }
+  $('join-btn').addEventListener('click', () => joinRoom($('join-code').value));
 
   howtoBtn.addEventListener('click', () => {
     paused = true;
@@ -2062,24 +2505,30 @@
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
 
+  diveBtn.addEventListener('pointerdown', e => { e.preventDefault(); keys.dive = true; });
+  diveBtn.addEventListener('pointerup', () => { keys.dive = false; });
+  diveBtn.addEventListener('pointercancel', () => { keys.dive = false; });
+
   document.addEventListener('keydown', e => {
     if (resultEl.open && (e.key === ' ' || e.key === 'Enter')){
       e.preventDefault();
-      reset();
+      triggerRetry();
       return;
     }
     if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
     if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
     if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+    if (e.key === ' ') keys.dive = true;
   });
   document.addEventListener('keyup', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
     if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
     if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+    if (e.key === ' ') keys.dive = false;
   });
-  addEventListener('blur', () => { keys.left = keys.right = keys.up = keys.down = false; });
+  addEventListener('blur', () => { keys.left = keys.right = keys.up = keys.down = keys.dive = false; });
 
   document.addEventListener('touchstart', e => { if (e.target === cv) e.preventDefault(); }, { passive:false });
   document.addEventListener('touchmove', e => { if (dragId !== null) e.preventDefault(); }, { passive:false });
@@ -2105,9 +2554,16 @@
   resize();
   addEventListener('resize', resize);
 
-  const urlStageId = new URLSearchParams(location.search).get('stage');
+  const params = new URLSearchParams(location.search);
+  const urlRoom = params.get('room');
+  const urlStageId = params.get('stage');
   const initialStage = STAGES.find(s => s.id === urlStageId);
-  if (initialStage){
+  if (urlRoom){
+    applyStage(STAGES[0]);
+    $('join-code').value = urlRoom.toUpperCase();
+    openMulti();
+    joinRoom(urlRoom);
+  } else if (initialStage){
     applyStage(initialStage);
   } else {
     applyStage(STAGES[0]);
