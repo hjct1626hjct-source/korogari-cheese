@@ -370,18 +370,18 @@
   </dialog>
   <dialog id="stage-dialog" class="stage-dialog">
     <h2>ステージ選択</h2>
-    <button id="stage-multi-btn" class="stage-multi-btn" type="button">👥 友達と2人対戦（チーズ vs 人間）</button>
+    <button id="stage-multi-btn" class="stage-multi-btn" type="button">👥 友達とオンライン対戦（最大8人）</button>
     <div id="stage-grid" class="stage-grid"></div>
     <button id="stage-close" class="stage-close" type="button">とじる</button>
   </dialog>
   <dialog id="multi-dialog" class="stage-dialog">
-    <h2>友達と2人対戦 (PeerJS)</h2>
+    <h2>友達とマルチ対戦 (最大8人)</h2>
     <div class="multi-box">
       <h3>部屋を作る（ホスト）</h3>
       <div style="font-size:12px;opacity:.85">自分の担当を選ぶ：</div>
       <div class="multi-role-btns">
         <button id="role-cheese" type="button" class="active">🧀 チーズ</button>
-        <button id="role-human" type="button">🏃 人間（追っ手）</button>
+        <button id="role-human" type="button">🏃 人間（追っ手1）</button>
       </div>
       <div class="multi-row">
         <button id="host-create" class="multi-btn" style="flex:1" type="button">部屋を作成</button>
@@ -409,8 +409,8 @@
     <p>坂を転がり落ちるチーズを操って、後ろから追いかけてくる人たちから逃げるゲームです。追っ手は近づくと飛びついてきて、チーズをつかまれたら終わりです。逃げた距離が記録になり、100m進むごとに追っ手が1人ずつ増えます。</p>
     <h2>操作</h2>
     <p>画面のどこかに指を置くとジョイスティックが出ます。左右に倒すとチーズが左右に動き、上に倒すと加速、下に倒すとブレーキがかかります。PC では矢印キーか WASD キーで同じように操作できます。</p>
-    <h2>ステージと仕掛け / 2人対戦</h2>
-    <p>右上の「ステージ」からコースを選べます。「友達と対戦」からは PeerJS を使って1人がチーズ、もう1人が人間（頭上に目印が出ます。スペースキーか「飛びつく!」ボタンでダイブ！）を操作して対戦できます。</p>
+    <h2>ステージ独自のギミック＆大人数マルチ対戦</h2>
+    <p>【草原】干し草ジャンプ＆牧羊犬、【海】波のうねりと間欠泉噴水、【サーキット】ダッシュ板・ジャンプ台・スリップオイル、【雪山】アイスリンク滑走・巨大転がり雪玉など、各ステージに専用ギミック満載！<br>「友達と対戦」から招待リンクを送れば、最大8人でチーズ1人対複数の人間追っ手でリアルタイムバトルが可能です！</p>
     <button id="howto-close" class="howto-close" type="button">とじる</button>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -560,7 +560,29 @@
   const CAM_VFOV_MAX = 65;
 
   // ---------- 地形の形 ----------
+  // ---------- 地形の形 (ステージ固有の起伏) ----------
   function bump(x, s){
+    const stId = currentStage ? currentStage.id : 'meadow';
+    if (stId === 'ocean'){
+      // 砂浜の大きなうねりと波の段差、右側（海側）のゆるやかな傾斜
+      const wave = Math.sin(0.18 * s) * 0.45 + Math.sin(0.42 * s + 0.3 * x) * 0.22;
+      const slopeToSea = x * 0.04;
+      return wave - slopeToSea + 0.06 * Math.sin(1.1 * s - 0.7 * x);
+    }
+    if (stId === 'circuit'){
+      // サーキット：ストレートとバンクコーナー（左右のすり鉢状バンク）
+      const bank = Math.sin(0.08 * s) * (x * 0.08) + 0.03 * (x * x * 0.02);
+      const bumps = 0.12 * Math.sin(0.4 * s) * Math.cos(0.2 * x) + 0.04 * Math.sin(1.2 * s);
+      return bank + bumps;
+    }
+    if (stId === 'snow'){
+      // 雪山：急なコブ（モーグル）と起伏の大きいジャンプ尾根
+      const mogul = 0.48 * Math.sin(0.28 * s) * Math.sin(0.45 * x + 0.15 * s)
+                  + 0.22 * Math.sin(0.65 * s + 0.8 * x)
+                  + 0.15 * Math.sin(1.2 * s);
+      return mogul;
+    }
+    // meadow (基本)
     return 0.5 * Math.sin(0.31 * s + 1.4 * Math.sin(0.043 * s)) * (0.75 + 0.25 * Math.sin(0.37 * x + 0.11 * s))
          + 0.14 * Math.sin(0.83 * s + 0.6 * x + 2.0)
          + 0.08 * Math.sin(1.37 * s - 0.9 * x + 0.5)
@@ -577,7 +599,7 @@
     {
       id:'meadow',
       name:'草原の坂',
-      sub:'基本のコース・4種の障害物',
+      sub:'干し草ジャンプ＆泥のぬかるみ',
       sky:'#a9cdea',
       fence:'#7a5a3a',
       trail:'#fff4d6',
@@ -586,13 +608,13 @@
       gain:1.3,
       terrain:'grass',
       bestKey:'runawayCheese.best',
-      tags:['岩', '茂み', '丸太', '干し草'],
-      obstacles:[['rock', 0.3], ['bush', 0.25], ['log', 0.25], ['bale', 0.2]],
+      tags:['干し草ジャンプ', '泥ぬかるみ', '丸太', '岩'],
+      obstacles:[['rock', 0.26], ['bush', 0.24], ['log', 0.24], ['bale', 0.26]],
     },
     {
       id:'ocean',
       name:'海辺のビーチ',
-      sub:'砂浜と波打ち際・5種の障害物',
+      sub:'押し寄せる大波と間欠泉スパート',
       sky:'#88d8f7',
       fence:'#e6dec8',
       trail:'#ffffff',
@@ -601,13 +623,13 @@
       gain:1.3,
       terrain:'beach',
       bestKey:'runawayCheese.best.ocean',
-      tags:['サンゴ岩', 'ヤシ丸太', 'パラソル', '潮だまり', '砂の城'],
-      obstacles:[['coral_rock', 0.22], ['palm_log', 0.2], ['parasol', 0.2], ['tidepool', 0.2], ['sandcastle', 0.18]],
+      tags:['大波のうねり', '間欠泉噴水', 'ヤシ丸太', 'パラソル', '砂の城'],
+      obstacles:[['coral_rock', 0.2], ['palm_log', 0.2], ['parasol', 0.2], ['geyser', 0.2], ['sandcastle', 0.2]],
     },
     {
       id:'circuit',
       name:'ダッシュサーキット',
-      sub:'ダッシュボード＆ジャンプ台・4種',
+      sub:'超加速ボード・ジャンプ台・スリップオイル',
       sky:'#9ec4e2',
       fence:'#d9483b',
       trail:'#7df9ff',
@@ -616,23 +638,23 @@
       gain:1.85,
       terrain:'circuit',
       bestKey:'runawayCheese.best.circuit',
-      tags:['ダッシュボード', 'ジャンプ台', 'カラーコーン', 'タイヤ'],
-      obstacles:[['dash', 0.14], ['ramp', 0.12], ['cone', 0.37], ['tire', 0.37]],
+      tags:['ダッシュ板', 'ジャンプ台', 'スリップオイル', '跳ねるタイヤ'],
+      obstacles:[['dash', 0.22], ['ramp', 0.18], ['oil', 0.25], ['tire', 0.35]],
     },
     {
       id:'snow',
       name:'雪山ゲレンデ',
-      sub:'スピードが出やすい雪山・5種',
+      sub:'超高速アイスバーン＆転がる巨大雪玉',
       sky:'#c6e2ff',
       fence:'#b83b3b',
       trail:'#d6f4ff',
-      drag:0.070,
-      runMax:11.6,
+      drag:0.068,
+      runMax:11.8,
       gain:1.55,
       terrain:'snow',
       bestKey:'runawayCheese.best.snow',
-      tags:['雪だるま', '氷塊', 'モミの木', 'ダッシュボード', '深い雪'],
-      obstacles:[['snowman', 0.25], ['ice', 0.25], ['pine', 0.22], ['dash', 0.10], ['snow_drift', 0.18]],
+      tags:['アイスバーン滑走', '転がる大雪玉', '雪だるま', 'モミの木'],
+      obstacles:[['ice_patch', 0.24], ['snowball', 0.22], ['snowman', 0.22], ['pine', 0.18], ['snow_drift', 0.14]],
     },
   ];
   let currentStage = STAGES[0];
@@ -646,28 +668,33 @@
   let activeN = 0;
   let shownDist = -1;
   let maxDist = 0;
-  const cheese = { s:0, x:0, y:0, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0 };
+  const cheese = { s:0, x:0, y:0, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0, spinSlip:0 };
   const keys = { left:false, right:false, up:false, down:false, dive:false };
   const mp = {
     active:false,
     isHost:false,
     role:'cheese',      // local player's role: 'cheese' | 'human'
     hostRole:'cheese',  // host's chosen role
+    chaserIdx:0,        // local human chaser index (0..CH_MAX-1)
     peer:null,
-    conn:null,
+    peers:[],           // host: array of connected peers { conn, role, chaserIdx, in:{x, y, dive} }
+    conn:null,          // guest: connection to host
     roomCode:'',
-    remoteIn:{ x:0, y:0, dive:false },
+    remoteInputs:{},    // map of chaserIdx/cheese to input: { cheese:{x,y}, 0:{x,y,dive}, 1:{...} }
     lastSend:0,
     lastInSend:0,
     snap:null,
   };
   const cheeseInput = () => {
     if (!mp.active) return input();
-    return mp.role === 'cheese' ? input() : mp.remoteIn;
+    return mp.role === 'cheese' ? input() : (mp.remoteInputs['cheese'] || { x:0, y:0 });
   };
-  const humanInput = () => {
+  const getChaserInput = idx => {
     if (!mp.active) return { x:0, y:0, dive:false };
-    return mp.role === 'human' ? { ...input(), dive:keys.dive } : mp.remoteIn;
+    if (mp.role === 'human' && mp.chaserIdx === idx){
+      return { ...input(), dive:keys.dive };
+    }
+    return mp.remoteInputs[idx] || { x:0, y:0, dive:false };
   };
 
   // ---------- three.js ----------
@@ -1159,6 +1186,10 @@
   const parasolBlueMat = new THREE.MeshStandardMaterial({ color:lin('#2f89d6'), roughness:0.7, side:THREE.DoubleSide });
   const tideMat = new THREE.MeshStandardMaterial({ color:lin('#2cb5e8'), roughness:0.2, metalness:0.1, transparent:true, opacity:0.78 });
   const foamMat = new THREE.MeshStandardMaterial({ color:lin('#e8fbff'), roughness:0.6, transparent:true, opacity:0.7 });
+  const geyserMat = new THREE.MeshStandardMaterial({ color:lin('#38d9ff'), roughness:0.15, metalness:0.1, transparent:true, opacity:0.85 });
+  const oilMat = new THREE.MeshStandardMaterial({ color:lin('#121317'), roughness:0.12, metalness:0.6 });
+  const icePatchMat = new THREE.MeshStandardMaterial({ color:lin('#bceaff'), roughness:0.08, metalness:0.2, transparent:true, opacity:0.88 });
+  const snowballMat = new THREE.MeshStandardMaterial({ color:lin('#ffffff'), roughness:0.95 });
   const dashBaseMat = new THREE.MeshStandardMaterial({ color:lin('#1e2430'), roughness:0.4, metalness:0.3 });
   const dashGlowMat = new THREE.MeshStandardMaterial({ color:lin('#00f0ff'), emissive:lin('#00c8ff'), emissiveIntensity:1.1, roughness:0.2 });
   const rampMat = new THREE.MeshStandardMaterial({ color:lin('#ff9f1c'), emissive:lin('#5a2a00'), emissiveIntensity:0.35, roughness:0.5 });
@@ -1202,6 +1233,14 @@
       g.add(disc, ring);
       m = g;
       m.receiveShadow = true;
+    } else if (kind === 'geyser'){
+      const g = new THREE.Group();
+      const vent = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, 0.12, 16).translate(0, 0.06, 0), coralMat);
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 1.2, 16).translate(0, 0.65, 0), geyserMat);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 10).translate(0, 1.25, 0), foamMat);
+      g.add(vent, water, cap);
+      m = g;
+      m.receiveShadow = true;
     } else if (kind === 'sandcastle'){
       const g = new THREE.Group();
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.55, 12).translate(0, 0.275, 0), sandMat);
@@ -1223,6 +1262,21 @@
         g.add(l, r);
       }
       m = g;
+    } else if (kind === 'oil'){
+      const g = new THREE.Group();
+      const puddle = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.04, 20).translate(0, 0.02, 0), oilMat);
+      g.add(puddle);
+      m = g;
+      m.receiveShadow = true;
+    } else if (kind === 'ice_patch'){
+      const g = new THREE.Group();
+      const patch = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 1).translate(0, 0.025, 0), icePatchMat);
+      g.add(patch);
+      m = g;
+      m.receiveShadow = true;
+    } else if (kind === 'snowball'){
+      m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 14), snowballMat);
+      m.castShadow = true;
     } else if (kind === 'ramp'){
       const g = new THREE.Group();
       const wedge = new THREE.Mesh(rampGeo, rampMat);
@@ -1280,8 +1334,14 @@
     else if (o.kind === 'log' || o.kind === 'palm_log') m.scale.set(o.len, o.r, o.r);
     else if (o.kind === 'bale' || o.kind === 'sandcastle' || o.kind === 'parasol' || o.kind === 'cone' || o.kind === 'tire' || o.kind === 'snowman' || o.kind === 'pine' || o.kind === 'snow_drift'){
       m.scale.set(o.r, o.h, o.r);
-    } else if (o.kind === 'tidepool'){
+    } else if (o.kind === 'tidepool' || o.kind === 'oil'){
       m.scale.set(o.r, 1, o.r);
+    } else if (o.kind === 'geyser'){
+      m.scale.set(o.r, o.h, o.r);
+    } else if (o.kind === 'ice_patch'){
+      m.scale.set(o.r * 2, 1, o.len);
+    } else if (o.kind === 'snowball'){
+      m.scale.set(o.r, o.r, o.r);
     } else if (o.kind === 'dash' || o.kind === 'ramp'){
       m.scale.set(o.r * 2, o.h || 1, o.len);
     }
@@ -1300,18 +1360,22 @@
     for (let i = 0; i < n; i++){
       let u = rnd(), kind = kinds[0][0];
       for (const [k, w] of kinds){ if (u < w){ kind = k; break; } u -= w; }
-      const o = { kind, s:s0 + rnd() * OB_BAND, id:b * 4 + i, r:0, len:0, h:0, yaw:rnd() * TAU, triggered:false };
+      const o = { kind, s:s0 + rnd() * OB_BAND, id:b * 4 + i, r:0, len:0, h:0, yaw:rnd() * TAU, triggered:false, roll:0 };
       if (kind === 'rock' || kind === 'coral_rock' || kind === 'ice'){ o.r = 0.32 + rnd() * 0.38; o.shape = Math.floor(rnd() * ROCK_VARIANTS); }
       else if (kind === 'bush'){ o.r = 0.7 + rnd() * 0.5; o.h = 0.9 + rnd() * 0.5; o.shape = Math.floor(rnd() * BUSH_VARIANTS); }
       else if (kind === 'log' || kind === 'palm_log'){ o.r = 0.2 + rnd() * 0.1; o.len = 2 + rnd() * 2.5; o.yaw = 0; }
-      else if (kind === 'bale'){ o.r = 0.65; o.h = 1.2; }
+      else if (kind === 'bale'){ o.r = 0.7; o.h = 1.25; }
       else if (kind === 'parasol'){ o.r = 0.85; o.h = 1.65; }
       else if (kind === 'sandcastle'){ o.r = 0.75; o.h = 1.1; }
       else if (kind === 'tidepool'){ o.r = 1.0 + rnd() * 0.45; o.h = 0.1; }
+      else if (kind === 'geyser'){ o.r = 0.9; o.h = 1.5; }
       else if (kind === 'dash'){ o.r = 0.95; o.len = 2.6; o.h = 1; o.yaw = 0; }
       else if (kind === 'ramp'){ o.r = 0.95; o.len = 2.2; o.h = 0.65; o.yaw = 0; }
       else if (kind === 'cone'){ o.r = 0.45; o.h = 0.95; o.yaw = 0; }
       else if (kind === 'tire'){ o.r = 0.65; o.h = 1.0; }
+      else if (kind === 'oil'){ o.r = 1.35; o.h = 0.05; }
+      else if (kind === 'ice_patch'){ o.r = 1.25; o.len = 4.0; o.yaw = 0; }
+      else if (kind === 'snowball'){ o.r = 0.85 + rnd() * 0.4; o.speed = 4.5 + rnd() * 2.5; o.yaw = 0; }
       else if (kind === 'snowman'){ o.r = 0.58; o.h = 0.72; o.yaw = 0; }
       else if (kind === 'pine'){ o.r = 0.78; o.h = 1.2; }
       else if (kind === 'snow_drift'){ o.r = 1.0 + rnd() * 0.45; o.h = 0.36; }
@@ -1337,7 +1401,12 @@
     for (const o of obstacles){
       const m = o.mesh;
       if (o.kind === 'rock' || o.kind === 'coral_rock' || o.kind === 'ice') rel(m.position, o.s, o.x, ground(o.x, o.s) + o.r * 0.25);
-      else if (o.kind === 'bush' || o.kind === 'bale' || o.kind === 'sandcastle' || o.kind === 'parasol' || o.kind === 'cone' || o.kind === 'tire' || o.kind === 'snowman' || o.kind === 'pine' || o.kind === 'tidepool' || o.kind === 'snow_drift'){
+      else if (o.kind === 'snowball'){
+        o.roll = (o.roll || 0) + 0.08;
+        rel(m.position, o.s, o.x, ground(o.x, o.s) + o.r);
+        m.rotation.set(-o.roll, 0, 0);
+      }
+      else if (o.kind === 'bush' || o.kind === 'bale' || o.kind === 'sandcastle' || o.kind === 'parasol' || o.kind === 'cone' || o.kind === 'tire' || o.kind === 'snowman' || o.kind === 'pine' || o.kind === 'tidepool' || o.kind === 'snow_drift' || o.kind === 'geyser' || o.kind === 'oil' || o.kind === 'ice_patch'){
         rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.05);
       } else if (o.kind === 'dash' || o.kind === 'ramp'){
         rel(m.position, o.s, o.x, ground(o.x, o.s) - 0.02);
@@ -1350,17 +1419,17 @@
     }
   }
 
-  const isSphereOb = k => k === 'rock' || k === 'coral_rock' || k === 'ice';
+  const isSphereOb = k => k === 'rock' || k === 'coral_rock' || k === 'ice' || k === 'snowball';
   const isLogOb = k => k === 'log' || k === 'palm_log';
   const isSlowOb = k => k === 'bush' || k === 'tidepool' || k === 'snow_drift';
-  const isPadOb = k => k === 'dash' || k === 'ramp';
+  const isPadOb = k => k === 'dash' || k === 'ramp' || k === 'geyser' || k === 'oil' || k === 'ice_patch';
   const isPillarOb = k => !isSphereOb(k) && !isLogOb(k) && !isSlowOb(k) && !isPadOb(k);
 
   const _n = [0, 0, 0];
   function obstacleHit(o, x, y, s, pr){
     if (isSphereOb(o.kind) || isLogOb(o.kind)){
       let cx = o.x, cy, R;
-      if (isSphereOb(o.kind)){ cy = ground(o.x, o.s) + o.r * 0.25; R = o.r * 0.9 + pr; }
+      if (isSphereOb(o.kind)){ cy = ground(o.x, o.s) + (o.kind === 'snowball' ? o.r : o.r * 0.25); R = o.r * 0.9 + pr; }
       else {
         const x1 = o.x - o.len / 2, t = clamp((x - x1) / o.len, 0, 1);
         cx = x1 + t * o.len;
@@ -1400,6 +1469,7 @@
     if (isPillarOb(o.kind)) return Math.hypot(x - o.x, s - o.s) < (o.kind === 'parasol' ? 0.25 : o.r) + TRIP_MARGIN;
     if (isLogOb(o.kind)) return Math.abs(s - o.s) < o.r + TRIP_MARGIN && Math.abs(x - o.x) < o.len / 2 + 0.15;
     if (o.kind === 'ramp') return Math.abs(s - o.s) < o.len / 2 + 0.1 && Math.abs(x - o.x) < o.r;
+    if (o.kind === 'oil') return Math.hypot(x - o.x, s - o.s) < o.r * 0.75;
     return false;
   }
   function avoidX(c, want){
@@ -1420,17 +1490,31 @@
   function cheeseObstacles(c){
     for (const o of obstacles){
       if (Math.abs(o.s - c.s) > 3.5) continue;
-      if (o.kind === 'dash' || o.kind === 'ramp'){
-        if (!o.triggered && cheeseHeight() < 0.75 && Math.abs(c.x - o.x) < o.r && Math.abs(c.s - o.s) < o.len * 0.5){
-          o.triggered = true;
-          if (o.kind === 'dash'){
+      if (o.kind === 'dash' || o.kind === 'ramp' || o.kind === 'geyser' || o.kind === 'oil' || o.kind === 'ice_patch'){
+        const inArea = Math.abs(c.x - o.x) < (o.len ? o.r : o.r) && Math.abs(c.s - o.s) < (o.len ? o.len * 0.5 : o.r);
+        if (inArea){
+          if (o.kind === 'dash' && !o.triggered && cheeseHeight() < 0.75){
+            o.triggered = true;
             c.v = Math.max(c.v + 3.5, 13.5);
             c.vy += 1.0;
             c.tiltV += (Math.random() - 0.5) * 4;
-          } else {
+          } else if (o.kind === 'ramp' && !o.triggered && cheeseHeight() < 0.75){
+            o.triggered = true;
             c.vy = Math.max(c.vy, 5.0 + c.v * 0.2);
             c.v += 1.2;
             c.grounded = false;
+          } else if (o.kind === 'geyser' && !o.triggered){
+            o.triggered = true;
+            c.vy = Math.max(c.vy, 7.5 + Math.random() * 2.0);
+            c.vx += (Math.random() - 0.5) * 4.0;
+            c.grounded = false;
+          } else if (o.kind === 'oil'){
+            c.spinSlip = Math.max(c.spinSlip || 0, 1.2);
+            c.tiltV += (Math.random() - 0.5) * 8.0;
+            c.vx += (c.vx > 0 ? 1 : -1) * 2.5;
+          } else if (o.kind === 'ice_patch'){
+            c.v = Math.min(c.v + 0.15, 15.0);
+            c.tilt += (Math.random() - 0.5) * 0.05;
           }
         }
         continue;
@@ -1441,11 +1525,12 @@
       c.x += _n[0] * d; c.y += _n[1] * d; c.s += _n[2] * d;
       const vn = c.vx * _n[0] + c.vy * _n[1] + c.v * _n[2];
       if (vn < 0){
-        const bounce = o.kind === 'tire' ? 0.78 : OB_BOUNCE;
+        const bounce = o.kind === 'tire' ? 0.78 : (o.kind === 'bale' ? 0.65 : OB_BOUNCE);
         c.vx -= (1 + bounce) * vn * _n[0];
         c.vy -= (1 + bounce) * vn * _n[1];
         c.v -= (1 + bounce) * vn * _n[2];
         c.vx *= OB_LOSS; c.v *= OB_LOSS;
+        if (o.kind === 'bale'){ c.vy = Math.max(c.vy, 4.2); c.v += 1.0; }
         c.tiltV += (Math.random() - 0.5) * Math.abs(vn) * TILT_KICK * 4;
         c.grounded = false;
       }
@@ -1708,15 +1793,32 @@
     if (game === 'playing'){
       const k = c.grounded ? 1 : AIR_CONTROL;
       const { x:ix, y:iy } = cheeseInput();
-      c.vx += clamp(ix * VX_MAX - c.vx, -LAT_ACC * k * dt, LAT_ACC * k * dt);
+      let inputX = ix;
+      if (c.spinSlip > 0){
+        c.spinSlip -= dt;
+        inputX = -ix + (Math.random() - 0.5) * 0.5; // オイルでハンドル逆転＆スリップ
+      }
+      c.vx += clamp(inputX * VX_MAX - c.vx, -LAT_ACC * k * dt, LAT_ACC * k * dt);
       if (iy > 0) c.v += iy * PUSH_ACC * k * dt;
       else if (iy < 0) c.v = Math.max(Math.min(c.v, 0), c.v + iy * BRAKE_ACC * k * dt);
       if (c.grounded){
-        c.vx -= c.tilt * TILT_DRIFT * dt;
-        c.v -= TURN_COST * Math.abs(c.vx) * dt;
+        const isSnow = currentStage.id === 'snow';
+        const isCircuit = currentStage.id === 'circuit';
+        const tiltDrift = isSnow ? TILT_DRIFT * 2.2 : TILT_DRIFT;
+        const turnCost = isSnow ? TURN_COST * 0.3 : (isCircuit ? TURN_COST * 0.7 : TURN_COST);
+        c.vx -= c.tilt * tiltDrift * dt;
+        c.v -= turnCost * Math.abs(c.vx) * dt;
       }
       c.v = Math.max(-3, c.v + (G_ALONG - currentStage.drag * c.v * Math.abs(c.v)) * dt);
       if (cheeseHeight() < 0.5 && inBush(c.x, c.s)) c.v = Math.max(Math.min(c.v, 0), c.v - BUSH_DRAG * dt);
+
+      // 海ステージ：満ち潮の大波が右側から押し寄せて左に流す
+      if (currentStage.id === 'ocean' && c.grounded){
+        const tide = Math.sin(0.4 * c.s + performance.now() * 0.002);
+        if (tide > 0.3 && c.x > 0){
+          c.vx -= (tide - 0.3) * 3.5 * dt;
+        }
+      }
     }
     c.s += c.v * dt;
     c.x += c.vx * dt;
@@ -1778,6 +1880,12 @@
     }
   }
 
+  function isHumanChaser(idx){
+    if (!mp.active) return false;
+    if (mp.role === 'human' && mp.chaserIdx === idx) return true;
+    return !!mp.remoteInputs[idx];
+  }
+
   function updateChaser(c, dt){
     const behind = cheese.s - c.s;
     c.cool -= dt;
@@ -1789,8 +1897,8 @@
         break;
       case 'run':
       case 'windup': {
-        const isHumanP = mp.active && c.idx === 0;
-        const hi = isHumanP ? humanInput() : null;
+        const isHumanP = isHumanChaser(c.idx);
+        const hi = isHumanP ? getChaserInput(c.idx) : null;
         let target = Math.min(currentStage.runMax + S0 * RUN_MAX_GROW, Math.max(cheese.v, 3) + currentStage.gain + S0 * GAIN_GROW) + c.vary;
         if (isHumanP){
           target = Math.min(currentStage.runMax + S0 * RUN_MAX_GROW + 0.8, Math.max(cheese.v, 3) + currentStage.gain + S0 * GAIN_GROW + 0.4);
@@ -1972,16 +2080,22 @@
     sphMesh.count = activeN * SPH.length;
     cylMesh.instanceMatrix.needsUpdate = sphMesh.instanceMatrix.needsUpdate = true;
 
-    p2Marker.visible = mp.active && activeN > 0;
-    if (p2Marker.visible){
-      const hp = chasers[0].p;
-      rel(p2Marker.position, hp[HEAD * 3 + 2], hp[HEAD * 3], hp[HEAD * 3 + 1] + 0.45);
-      p2Marker.rotation.y += dt * 3;
+    // プレイヤーマーカーの表示
+    for (let i = 0; i < CH_MAX; i++){
+      if (!chaserMarkers[i]) continue;
+      const isHuman = mp.active && i < activeN && (isHumanChaser(i) || (mp.remoteHumans && mp.remoteHumans.includes(i)) || (mp.role === 'human' && mp.chaserIdx === i));
+      chaserMarkers[i].visible = isHuman;
+      if (isHuman && chasers[i]){
+        const hp = chasers[i].p;
+        rel(chaserMarkers[i].position, hp[HEAD * 3 + 2], hp[HEAD * 3], hp[HEAD * 3 + 1] + 0.45);
+        chaserMarkers[i].rotation.y += dt * 3;
+      }
     }
 
     const humanCam = mp.active && mp.role === 'human' && game === 'playing' && activeN > 0;
     if (humanCam){
-      const hc = chasers[0];
+      const myIdx = (mp.chaserIdx !== undefined && mp.chaserIdx < activeN) ? mp.chaserIdx : 0;
+      const hc = chasers[myIdx];
       camX += (hc.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 5);
       const ds = hc.s - S0;
       const gy = ground(hc.x, hc.s) + SLOPE * S0;
@@ -2014,15 +2128,34 @@
     renderer.render(scene, camera);
   }
 
-  const p2Marker = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.18, 0),
-    new THREE.MeshStandardMaterial({ color:lin('#00f0ff'), emissive:lin('#00b8ff'), emissiveIntensity:1.0, roughness:0.2 })
-  );
-  p2Marker.visible = false;
-  scene.add(p2Marker);
+  // ---------- プレイヤーマーカー ----------
+  const MARKER_COLORS = ['#00f0ff', '#ff3366', '#ffea00', '#00ff66', '#bd00ff', '#ff9900', '#00ffea', '#ff00aa'];
+  const chaserMarkers = [];
+  for (let i = 0; i < CH_MAX; i++){
+    const colorHex = MARKER_COLORS[i % MARKER_COLORS.length];
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18, 0),
+      new THREE.MeshStandardMaterial({ color:lin(colorHex), emissive:lin(colorHex), emissiveIntensity:0.9, roughness:0.2 })
+    );
+    m.visible = false;
+    scene.add(m);
+    chaserMarkers.push(m);
+  }
+
+  function mpBroadcast(pkt){
+    if (!mp.active || !mp.isHost) return;
+    for (let i = mp.peers.length - 1; i >= 0; i--){
+      const p = mp.peers[i];
+      if (p.conn && p.conn.open){
+        try { p.conn.send(pkt); } catch (_) {}
+      } else {
+        mp.peers.splice(i, 1);
+      }
+    }
+  }
 
   function mpSendState(now){
-    if (!mp.active || !mp.isHost || !mp.conn || !mp.conn.open) return;
+    if (!mp.active || !mp.isHost || mp.peers.length === 0) return;
     if (now - mp.lastSend < 45) return;
     mp.lastSend = now;
     const ch = [];
@@ -2036,10 +2169,15 @@
       }
       ch.push(item);
     }
-    mp.conn.send({
+    const activeHumans = [];
+    if (mp.role === 'human') activeHumans.push(mp.chaserIdx);
+    for (const p of mp.peers){ if (p.role === 'human' && p.chaserIdx !== undefined) activeHumans.push(p.chaserIdx); }
+
+    mpBroadcast({
       t:'st', g:game, d:+maxDist.toFixed(2),
       c:[+cheese.s.toFixed(3), +cheese.x.toFixed(3), +cheese.y.toFixed(3), +cheese.v.toFixed(2), +cheese.vx.toFixed(2), +cheese.rot.toFixed(3), +cheese.tilt.toFixed(3), cheese.held ? cheese.held.idx : -1, cheese.hand],
-      ch
+      ch,
+      humans:activeHumans
     });
   }
 
@@ -2067,6 +2205,9 @@
         writePose(c, c.p, mode, st === 'windup' ? Math.min(1, t / WINDUP) : 0);
       }
     }
+    if (Array.isArray(msg.humans)){
+      mp.remoteHumans = msg.humans;
+    }
     updateObstacles();
   }
 
@@ -2075,7 +2216,13 @@
     if (now - mp.lastInSend < 33) return;
     mp.lastInSend = now;
     const inp = input();
-    mp.conn.send({ t:'in', x:+inp.x.toFixed(2), y:+inp.y.toFixed(2), d:!!keys.dive });
+    mp.conn.send({
+      t:'in',
+      slot: mp.role === 'cheese' ? 'cheese' : mp.chaserIdx,
+      x:+inp.x.toFixed(2),
+      y:+inp.y.toFixed(2),
+      d:!!keys.dive
+    });
   }
 
   // ---------- ループ ----------
@@ -2189,7 +2336,7 @@
   }
 
   function reset(seedOverride){
-    Object.assign(cheese, { s:0, x:0, y:ground(0, 0) + CHEESE_R, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0 });
+    Object.assign(cheese, { s:0, x:0, y:ground(0, 0) + CHEESE_R, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0, spinSlip:0 });
     S0 = 0; maxDist = 0; camX = 0; zoom = 0; trail.length = 0; trailK = 0; overT = 0; acc = 0; shownDist = -1;
     endJoy();
     activeN = CH_START;
@@ -2203,8 +2350,8 @@
     game = 'playing';
     paused = false;
     if (resultEl.open) resultEl.close();
-    if (mp.active && mp.isHost && mp.conn && mp.conn.open){
-      mp.conn.send({ t:'start', stage:currentStage.id, seed:obSeed, hostRole:mp.hostRole });
+    if (mp.active && mp.isHost){
+      mpBroadcast({ t:'start', stage:currentStage.id, seed:obSeed, hostRole:mp.hostRole });
     }
   }
 
@@ -2239,7 +2386,7 @@
     if (e.target === stageEl) stageEl.close();
   });
 
-  // ---------- 2人対戦 (PeerJS) ----------
+  // ---------- オンライン対戦 (PeerJS マルチプレイ) ----------
   const multiEl = $('multi-dialog');
   const multiStatus = $('multi-status');
   const roleBadge = $('role-badge');
@@ -2248,11 +2395,18 @@
 
   function updateRoleUI(){
     if (mp.active){
-      roleBadge.textContent = mp.role === 'cheese' ? 'あなた: 🧀 チーズ' : 'あなた: 🏃 人間（水色ダイヤ）';
+      const playerNum = (mp.peers.length + 1);
+      const totalTxt = mp.isHost ? ` (参加者: ${playerNum}人)` : '';
+      if (mp.role === 'cheese'){
+        roleBadge.textContent = `あなた: 🧀 チーズ${totalTxt}`;
+      } else {
+        const markerColor = MARKER_COLORS[mp.chaserIdx % MARKER_COLORS.length];
+        roleBadge.innerHTML = `あなた: 🏃 人間 P${mp.chaserIdx + 1} <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${markerColor};vertical-align:middle;margin-left:4px"></span>${totalTxt}`;
+      }
       roleBadge.classList.remove('hidden');
       diveBtn.classList.toggle('hidden', mp.role !== 'human');
       $('multi-leave').classList.remove('hidden');
-      $('multi-btn').textContent = '対戦中';
+      $('multi-btn').textContent = `対戦中 (${mp.isHost ? playerNum : '参加'})`;
     } else {
       roleBadge.classList.add('hidden');
       diveBtn.classList.add('hidden');
@@ -2264,6 +2418,10 @@
   function leaveMulti(){
     mp.active = false;
     mp.isHost = false;
+    if (mp.peers){
+      for (const p of mp.peers){ try { p.conn.close(); } catch(_) {} }
+      mp.peers = [];
+    }
     if (mp.conn){ try { mp.conn.close(); } catch(_){} mp.conn = null; }
     if (mp.peer){ try { mp.peer.destroy(); } catch(_){} mp.peer = null; }
     $('host-info').classList.add('hidden');
@@ -2272,32 +2430,89 @@
     reset();
   }
 
-  function setupConn(conn){
+  function assignNextRole(){
+    // ホストの役割と現在の peers に基づいて新しいクライアントの役職を割り当て
+    if (mp.hostRole === 'human'){
+      // ホストが human (chaserIdx 0) の場合、最初のゲストは cheese にするか、あるいは cheese を選ばせる
+      const hasCheese = mp.peers.some(p => p.role === 'cheese');
+      if (!hasCheese) return { role:'cheese', chaserIdx:-1 };
+    }
+    // それ以外は空いている chaserIdx を探す
+    const usedIndices = new Set();
+    if (mp.role === 'human') usedIndices.add(mp.chaserIdx);
+    for (const p of mp.peers){ if (p.role === 'human') usedIndices.add(p.chaserIdx); }
+    let nextIdx = 0;
+    while (usedIndices.has(nextIdx)) nextIdx++;
+    return { role:'human', chaserIdx:nextIdx };
+  }
+
+  function setupHostConn(conn){
+    const assignment = assignNextRole();
+    const peerObj = { conn, role:assignment.role, chaserIdx:assignment.chaserIdx };
+    mp.peers.push(peerObj);
+
+    conn.on('open', () => {
+      conn.send({
+        t:'assign',
+        role:peerObj.role,
+        chaserIdx:peerObj.chaserIdx,
+        stage:currentStage.id,
+        seed:obSeed,
+        hostRole:mp.hostRole
+      });
+      mp.active = true;
+      updateRoleUI();
+      const count = mp.peers.length + 1;
+      multiStatus.textContent = `参加中: ${count}人 (最大8人)`;
+      showToast(`プレイヤーが参加しました (計${count}人)`);
+    });
+
+    conn.on('data', msg => {
+      if (!msg || !msg.t) return;
+      if (msg.t === 'in'){
+        const slot = msg.slot !== undefined ? msg.slot : (peerObj.role === 'cheese' ? 'cheese' : peerObj.chaserIdx);
+        mp.remoteInputs[slot] = { x:msg.x || 0, y:msg.y || 0, dive:!!msg.d };
+      } else if (msg.t === 'retry'){
+        reset();
+      }
+    });
+
+    conn.on('close', () => {
+      const idx = mp.peers.indexOf(peerObj);
+      if (idx !== -1) mp.peers.splice(idx, 1);
+      delete mp.remoteInputs[peerObj.role === 'cheese' ? 'cheese' : peerObj.chaserIdx];
+      updateRoleUI();
+      showToast('プレイヤーが退出しました');
+    });
+  }
+
+  function setupGuestConn(conn){
     mp.conn = conn;
     conn.on('data', msg => {
       if (!msg || !msg.t) return;
-      if (msg.t === 'in' && mp.isHost){
-        mp.remoteIn.x = msg.x || 0;
-        mp.remoteIn.y = msg.y || 0;
-        mp.remoteIn.dive = !!msg.d;
-      } else if (msg.t === 'start' && !mp.isHost){
+      if (msg.t === 'assign'){
         mp.active = true;
+        mp.role = msg.role;
+        mp.chaserIdx = msg.chaserIdx >= 0 ? msg.chaserIdx : 0;
         mp.hostRole = msg.hostRole;
-        mp.role = msg.hostRole === 'cheese' ? 'human' : 'cheese';
         updateRoleUI();
         const st = STAGES.find(s => s.id === msg.stage) || STAGES[0];
         if (multiEl.open) multiEl.close();
         if (stageEl.open) stageEl.close();
         applyStage(st, msg.seed);
-        showToast(mp.role === 'cheese' ? '対戦開始！あなたはチーズ' : '対戦開始！あなたは人間（追っ手）');
-      } else if (msg.t === 'st' && !mp.isHost){
+        const roleName = mp.role === 'cheese' ? '🧀 チーズ' : `🏃 人間（P${mp.chaserIdx + 1}）`;
+        showToast(`対戦参加！あなたの担当: ${roleName}`);
+      } else if (msg.t === 'start'){
+        mp.active = true;
+        updateRoleUI();
+        const st = STAGES.find(s => s.id === msg.stage) || STAGES[0];
+        applyStage(st, msg.seed);
+      } else if (msg.t === 'st'){
         mpApplyState(msg);
-      } else if (msg.t === 'retry' && mp.isHost){
-        reset();
       }
     });
     conn.on('close', () => {
-      showToast('相手との接続が切れました');
+      showToast('ホストとの接続が切れました');
       leaveMulti();
     });
   }
@@ -2334,24 +2549,20 @@
     mp.roomCode = code;
     mp.isHost = true;
     mp.role = mp.hostRole;
+    mp.chaserIdx = mp.hostRole === 'human' ? 0 : -1;
+    mp.peers = [];
     multiStatus.textContent = '部屋を作成中...';
     const peer = new Peer(PEER_PREFIX + code);
     mp.peer = peer;
     peer.on('open', () => {
       $('host-code').textContent = code;
       $('host-info').classList.remove('hidden');
-      multiStatus.textContent = '友達の参加を待っています...';
+      multiStatus.textContent = '友達の参加を待っています (最大8人)...';
+      mp.active = true;
+      updateRoleUI();
     });
     peer.on('connection', conn => {
-      setupConn(conn);
-      conn.on('open', () => {
-        mp.active = true;
-        updateRoleUI();
-        multiStatus.textContent = '接続完了！スタートします';
-        if (multiEl.open) multiEl.close();
-        reset();
-        showToast(mp.role === 'cheese' ? '対戦開始！あなたはチーズ' : '対戦開始！あなたは人間（追っ手）');
-      });
+      setupHostConn(conn);
     });
     peer.on('error', err => {
       multiStatus.textContent = `エラー: ${err.type || err.message || err}`;
@@ -2380,9 +2591,9 @@
     mp.peer = peer;
     peer.on('open', () => {
       const conn = peer.connect(PEER_PREFIX + code, { reliable:false });
-      setupConn(conn);
+      setupGuestConn(conn);
       conn.on('open', () => {
-        multiStatus.textContent = '接続成功！ホストの開始を待っています...';
+        multiStatus.textContent = '接続成功！役職の割り当てを待っています...';
       });
     });
     peer.on('error', err => {
