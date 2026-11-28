@@ -426,6 +426,8 @@
       fence:'#7a5a3a',
       trail:'#fff4d6',
       drag:0.073,
+      runMax:10.4,
+      gain:1.3,
       terrain:'grass',
       bestKey:'runawayCheese.best',
       tags:['岩', '茂み', '丸太', '干し草'],
@@ -438,7 +440,9 @@
       sky:'#88d8f7',
       fence:'#e6dec8',
       trail:'#ffffff',
-      drag:0.076,
+      drag:0.074,
+      runMax:10.4,
+      gain:1.3,
       terrain:'beach',
       bestKey:'runawayCheese.best.ocean',
       tags:['サンゴ岩', 'ヤシ丸太', 'パラソル', '潮だまり', '砂の城'],
@@ -451,11 +455,13 @@
       sky:'#9ec4e2',
       fence:'#d9483b',
       trail:'#7df9ff',
-      drag:0.068,
+      drag:0.072,
+      runMax:12.0,
+      gain:1.6,
       terrain:'circuit',
       bestKey:'runawayCheese.best.circuit',
       tags:['ダッシュボード', 'ジャンプ台', 'カラーコーン', 'タイヤ'],
-      obstacles:[['dash', 0.28], ['ramp', 0.22], ['cone', 0.26], ['tire', 0.24]],
+      obstacles:[['dash', 0.14], ['ramp', 0.12], ['cone', 0.37], ['tire', 0.37]],
     },
     {
       id:'snow',
@@ -464,11 +470,13 @@
       sky:'#c6e2ff',
       fence:'#b83b3b',
       trail:'#d6f4ff',
-      drag:0.065,
+      drag:0.070,
+      runMax:10.7,
+      gain:1.35,
       terrain:'snow',
       bestKey:'runawayCheese.best.snow',
       tags:['雪だるま', '氷塊', 'モミの木', 'ダッシュボード', '深い雪'],
-      obstacles:[['snowman', 0.22], ['ice', 0.22], ['pine', 0.2], ['dash', 0.18], ['snow_drift', 0.18]],
+      obstacles:[['snowman', 0.25], ['ice', 0.25], ['pine', 0.22], ['dash', 0.10], ['snow_drift', 0.18]],
     },
   ];
   let currentStage = STAGES[0];
@@ -1239,12 +1247,12 @@
         if (!o.triggered && cheeseHeight() < 0.75 && Math.abs(c.x - o.x) < o.r && Math.abs(c.s - o.s) < o.len * 0.5){
           o.triggered = true;
           if (o.kind === 'dash'){
-            c.v = Math.max(c.v + 5.5, 16.5);
-            c.vy += 1.4;
+            c.v = Math.max(c.v + 3.5, 13.5);
+            c.vy += 1.0;
             c.tiltV += (Math.random() - 0.5) * 4;
           } else {
-            c.vy = Math.max(c.vy, 5.5 + c.v * 0.25);
-            c.v += 2.0;
+            c.vy = Math.max(c.vy, 5.0 + c.v * 0.2);
+            c.v += 1.2;
             c.grounded = false;
           }
         }
@@ -1604,7 +1612,7 @@
         break;
       case 'run':
       case 'windup': {
-        let target = Math.min(RUN_MAX0 + S0 * RUN_MAX_GROW, Math.max(cheese.v, 3) + GAIN0 + S0 * GAIN_GROW) + c.vary;
+        let target = Math.min(currentStage.runMax + S0 * RUN_MAX_GROW, Math.max(cheese.v, 3) + currentStage.gain + S0 * GAIN_GROW) + c.vary;
         if (behind > CATCHUP_DIST) target += CATCHUP;
         if (behind < 0.4) target = Math.min(target, cheese.v);
         if (inBush(c.x, c.s)) target *= BUSH_RUN;
