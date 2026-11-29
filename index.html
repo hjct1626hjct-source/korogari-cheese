@@ -2447,11 +2447,18 @@
   }
 
   function setupHostConn(conn){
-    const assignment = assignNextRole();
-    const peerObj = { conn, role:assignment.role, chaserIdx:assignment.chaserIdx };
-    mp.peers.push(peerObj);
+    const peerObj = { conn, role:'human', chaserIdx:-1 };
 
     conn.on('open', () => {
+      if (mp.peers.length + 1 >= 8){
+        try { conn.send({ t:'full' }); } catch (_) {}
+        setTimeout(() => { try { conn.close(); } catch (_) {} }, 300);
+        return;
+      }
+      const assignment = assignNextRole();
+      peerObj.role = assignment.role;
+      peerObj.chaserIdx = assignment.chaserIdx;
+      mp.peers.push(peerObj);
       conn.send({
         t:'assign',
         role:peerObj.role,
@@ -2507,6 +2514,9 @@
         updateRoleUI();
         const st = STAGES.find(s => s.id === msg.stage) || STAGES[0];
         applyStage(st, msg.seed);
+      } else if (msg.t === 'full'){
+        multiStatus.textContent = '部屋が満員です (最大8人)';
+        mp.active = false;
       } else if (msg.t === 'st'){
         mpApplyState(msg);
       }
@@ -2590,7 +2600,7 @@
     const peer = new Peer();
     mp.peer = peer;
     peer.on('open', () => {
-      const conn = peer.connect(PEER_PREFIX + code, { reliable:false });
+      const conn = peer.connect(PEER_PREFIX + code, { reliable:true });
       setupGuestConn(conn);
       conn.on('open', () => {
         multiStatus.textContent = '接続成功！役職の割り当てを待っています...';
