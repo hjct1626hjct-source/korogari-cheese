@@ -2096,11 +2096,15 @@
     if (humanCam){
       const myIdx = (mp.chaserIdx !== undefined && mp.chaserIdx < activeN) ? mp.chaserIdx : 0;
       const hc = chasers[myIdx];
-      camX += (hc.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 5);
+      const gap = Math.max(0, cheese.s - hc.s);
+      const tx = lerp(hc.x, cheese.x, Math.min(0.5, gap * 0.04)) * CAM_FOLLOW_X;
+      camX += (tx - camX) * Math.min(1, dt * 6);
       const ds = hc.s - S0;
       const gy = ground(hc.x, hc.s) + SLOPE * S0;
-      _camP.set(camX, gy + 3.8, -ds + 6.5);
-      _camL.set(lerp(camX, cheese.x, 0.4), ground(cheese.x, cheese.s) + SLOPE * S0 + 0.3, -(cheese.s - S0) - 2.0);
+      const up = 5.2 + Math.min(gap, 20) * 0.12;
+      const back = 8.5 + Math.min(gap, 20) * 0.1;
+      _camP.set(camX, gy + up, -ds + back);
+      _camL.set(lerp(camX, cheese.x, 0.5), ground(cheese.x, cheese.s) + SLOPE * S0 + 0.3, -(cheese.s - S0) - 3.0 - Math.min(gap, 20) * 0.15);
     } else {
       camX += (cheese.x * CAM_FOLLOW_X - camX) * Math.min(1, dt * 4);
       const camY = cheese.y + SLOPE * S0 - bump(cheese.x, cheese.s);
@@ -2156,7 +2160,7 @@
 
   function mpSendState(now){
     if (!mp.active || !mp.isHost || mp.peers.length === 0) return;
-    if (now - mp.lastSend < 45) return;
+    if (now - mp.lastSend < 30) return;
     mp.lastSend = now;
     const ch = [];
     for (let i = 0; i < activeN; i++){
@@ -2189,15 +2193,19 @@
     }
     maxDist = msg.d;
     const [cs, cx, cy, cv_, cvx, crot, ctilt, heldIdx, hand] = msg.c;
-    cheese.s = cs; cheese.x = cx; cheese.y = cy; cheese.v = cv_; cheese.vx = cvx; cheese.rot = crot; cheese.tilt = ctilt;
+    const snap = !mp.rx || Math.abs(cs - cheese.s) > 4 || msg.ch.length !== activeN;
+    cheese.v = cv_; cheese.vx = cvx; cheese.rot = crot; cheese.tilt = ctilt;
     cheese.held = heldIdx >= 0 ? chasers[heldIdx] : null;
     cheese.hand = hand;
-    S0 = cheese.s;
+    mp.rx = { t:performance.now(), s:cs, x:cx, y:cy, v:cv_, vx:cvx, ch:[] };
+    if (snap){ cheese.s = cs; cheese.x = cx; cheese.y = cy; }
     activeN = msg.ch.length;
     for (let i = 0; i < activeN; i++){
       const c = chasers[i];
       const [st, s, x, v, yaw, ph, fr, t, pArr] = msg.ch[i];
-      c.state = st; c.s = s; c.x = x; c.v = v; c.yaw = yaw; c.phase = ph; c.freq = fr; c.t = t; c.active = true;
+      c.state = st; c.v = v; c.yaw = yaw; c.phase = ph; c.freq = fr; c.t = t; c.active = true;
+      mp.rx.ch[i] = { s, x, v };
+      if (snap || pArr){ c.s = s; c.x = x; }
       if (pArr){
         for (let j = 0; j < NP * 3; j++) c.p[j] = pArr[j];
       } else {
@@ -2208,12 +2216,36 @@
     if (Array.isArray(msg.humans)){
       mp.remoteHumans = msg.humans;
     }
+    mpSmooth(0);
+  }
+
+  // ゲスト側: 受信間隔の隙間を速度で外挿しつつ滑らかに追従
+  function mpSmooth(dt){
+    const r = mp.rx;
+    if (r){
+      const age = Math.min((performance.now() - r.t) / 1000, 0.12);
+      const k = dt > 0 ? Math.min(1, dt * 18) : 0;
+      const ts = r.s + r.v * age, tx = r.x + r.vx * age;
+      if (dt > 0){
+        cheese.s += (ts - cheese.s) * k;
+        cheese.x += (tx - cheese.x) * k;
+        cheese.y += (r.y - cheese.y) * k;
+      }
+      for (let i = 0; i < activeN; i++){
+        const q = r.ch[i], c = chasers[i];
+        if (!q || dt <= 0) continue;
+        c.s += (q.s + q.v * age - c.s) * k;
+        c.x += (q.x - c.x) * k;
+      }
+    }
+    S0 = cheese.s;
     updateObstacles();
   }
 
+
   function mpSendInput(now){
     if (!mp.active || mp.isHost || !mp.conn || !mp.conn.open) return;
-    if (now - mp.lastInSend < 33) return;
+    if (now - mp.lastInSend < 25) return;
     mp.lastInSend = now;
     const inp = input();
     mp.conn.send({
@@ -2232,6 +2264,7 @@
     last = now;
     if (mp.active && !mp.isHost){
       mpSendInput(now);
+      mpSmooth(dt);
       if (game === 'caught'){
         overT += dt;
         if (overT >= OVER_DELAY) showOver();
@@ -2337,6 +2370,7 @@
 
   function reset(seedOverride){
     Object.assign(cheese, { s:0, x:0, y:ground(0, 0) + CHEESE_R, v:0, vx:0, vy:0, rot:0, tilt:0, tiltV:0, grounded:true, held:null, hand:0, spinSlip:0 });
+    mp.rx = null;
     S0 = 0; maxDist = 0; camX = 0; zoom = 0; trail.length = 0; trailK = 0; overT = 0; acc = 0; shownDist = -1;
     endJoy();
     activeN = CH_START;
